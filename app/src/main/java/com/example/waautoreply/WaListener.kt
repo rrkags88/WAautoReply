@@ -120,7 +120,8 @@ class WaListener : NotificationListenerService() {
 
         salin(teks)
         try {
-            pesan.buka?.send(this)
+            @Suppress("DEPRECATION")
+            pesan.buka?.send(applicationContext, null, null)
             catat("Chat ${pesan.nama} dibuka, balasan disalin")
             beriTahu("Balasan disalin", "Chat ${pesan.nama} terbuka. Tempel lalu kirim.")
         } catch (_: Exception) {
