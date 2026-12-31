@@ -95,6 +95,11 @@ class KirimService : AccessibilityService() {
         TARGET = null
         sibuk = false
         percobaan = 0
+        utama.postDelayed({ tutupAplikasi() }, 1200)
+    }
+
+    private fun tutupAplikasi() {
+        performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
     private fun ulangi() {
