@@ -248,7 +248,7 @@ class WaListener : NotificationListenerService() {
         private const val PAKET_WABIZ = "com.whatsapp.w4b"
 
         // Nilai sama dengan konstanta resmi API 27+ (compileSdk proyek < 27)
-        private const val FLAG_SHOW_WHEN_LOCKED = 0x80000000
+        private const val FLAG_SHOW_WHEN_LOCKED = -2147483648
         private const val FLAG_TURN_SCREEN_ON = 0x08000000
         private const val FLAG_ACQUIRE_CAUSES_WAKEUP = 0x10000000
 
