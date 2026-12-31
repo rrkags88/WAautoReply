@@ -199,3 +199,48 @@ class WaListener : NotificationListenerService() {
 
     private fun iniGrup(nama: String, extras: Bundle): Boolean {
         val daftar = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return false
+        if (daftar.isEmpty()) return false
+        val item = daftar[0] ?: return false
+        val namaOrang = try {
+            item.javaClass.getMethod("getName").invoke(item)?.toString()?.trim()
+        } catch (_: Exception) {
+            null
+        } ?: return false
+
+        return namaOrang.isNotBlank() && !namaOrang.equals(nama, ignoreCase = true)
+    }
+
+    private fun salin(teks: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("balasan", teks))
+    }
+
+    private fun beriTahu(judul: String, isi: String) {
+        val n = Notification.Builder(this, "wa_ar")
+            .setSmallIcon(android.R.drawable.ic_dialog_email)
+            .setContentTitle(judul)
+            .setContentText(isi)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(100, n)
+    }
+
+    override fun onDestroy() {
+        utama.removeCallbacks(pengecek)
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val TAG = "WAautoReply"
+        private const val PAKET_WA = "com.whatsapp"
+        private const val PAKET_WABIZ = "com.whatsapp.w4b"
+        val LOGS = mutableListOf<String>()
+
+        fun catat(teks: String) {
+            val jam = SimpleDateFormat("HH:mm", Locale.US).format(Date())
+            Log.d(TAG, teks)
+            LOGS.add(0, "$jam · $teks")
+            if (LOGS.size > 20) LOGS.removeAt(LOGS.size - 1)
+        }
+    }
+}
