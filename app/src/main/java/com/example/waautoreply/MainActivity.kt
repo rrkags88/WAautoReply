@@ -11,8 +11,6 @@ import android.provider.Settings
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 
 class MainActivity : Activity() {
 
@@ -46,9 +44,9 @@ class MainActivity : Activity() {
 
     private fun mintaIzinNotifikasi() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED) return
-        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }
 
     private fun bukaIzin() {
@@ -63,8 +61,7 @@ class MainActivity : Activity() {
     }
 
     private fun perbaruiStatus() {
-        val aktif = izinListenerAktif()
-        statusIzin.text = if (aktif) "Izin: aktif ✓" else "Izin: belum aktif"
+        statusIzin.text = if (izinListenerAktif()) "Izin: aktif ✓" else "Izin: belum aktif"
         val log = WaListener.LOGS
         statusLog.text = if (log.isEmpty()) "Belum ada aktivitas." else log.joinToString("\n")
     }
