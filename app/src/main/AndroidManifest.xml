@@ -46,6 +46,7 @@
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
             <meta-data
+                    <uses-permission android:name="android.permission.READ_CONTACTS" />
                 android:name="android.accessibilityservice"
                 android:resource="@xml/kirim_service" />
         </service>
