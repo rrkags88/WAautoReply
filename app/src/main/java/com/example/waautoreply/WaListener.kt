@@ -3,6 +3,7 @@ package com.example.waautoreply
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -110,14 +111,7 @@ class WaListener : NotificationListenerService() {
         val otomatis = Prefs.kirimOtomatis(applicationContext) && KirimService.AKTIF
 
         if (otomatis) {
-            KirimService.TARGET = pesan
-            try {
-                pesan.buka?.send(applicationContext, 0, null)
-                catat("Membuka chat ${pesan.nama} untuk kirim otomatis")
-            } catch (_: Exception) {
-                catat("Gagal membuka chat ${pesan.nama}")
-                KirimService.TARGET = null
-            }
+            bangunkanLayar(pesan)
             return
         }
 
@@ -140,6 +134,52 @@ class WaListener : NotificationListenerService() {
             beriTahu("Balasan disalin", "Chat ${pesan.nama} terbuka. Tempel lalu kirim.")
         } catch (_: Exception) {
             catat("Gagal membuka chat ${pesan.nama}")
+        }
+    }
+
+    private fun bangunkanLayar(pesan: Pesan) {
+        val id = pesan.sbnKey.hashCode()
+
+        val intent = Intent(this, LayarActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("pesan", pesan)
+
+        val minta = PendingIntent.getActivity(
+            this, id, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val n = Notification.Builder(this, "wa_ar")
+            .setSmallIcon(android.R.drawable.ic_dialog_email)
+            .setContentTitle("WAautoReply")
+            .setContentText("Membalas ${pesan.nama}")
+            .setPriority(Notification.PRIORITY_HIGH)
+            .setCategory(Notification.CATEGORY_CALL)
+            .setFullScreenIntent(minta, true)
+            .setAutoCancel(true)
+            .build()
+
+        getSystemService(NotificationManager::class.java).notify(id, n)
+        catat("Notifikasi layar dikirim untuk ${pesan.nama}")
+
+        utama.postDelayed({
+            getSystemService(NotificationManager::class.java).cancel(id)
+            if (!LayarActivity.SUDAH_JALAN) {
+                catat("Layar tidak dibangunkan, coba cara langsung")
+                bukaLangsung(pesan)
+            }
+            LayarActivity.SUDAH_JALAN = false
+        }, 10_000)
+    }
+
+    private fun bukaLangsung(pesan: Pesan) {
+        KirimService.TARGET = pesan
+        try {
+            pesan.buka?.send(applicationContext, 0, null)
+            catat("Membuka chat ${pesan.nama} untuk kirim otomatis")
+        } catch (_: Exception) {
+            catat("Gagal membuka chat ${pesan.nama}")
+            KirimService.TARGET = null
         }
     }
 
