@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.ContactsContract
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
@@ -64,6 +65,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.tombolAkses).setOnClickListener { bukaAkses() }
         findViewById<Button>(R.id.tombolSimpan).setOnClickListener { simpan() }
         findViewById<Button>(R.id.tombolJedaManual).setOnClickListener { mulaiJeda() }
+        findViewById<Button>(R.id.tombolScanKontak).setOnClickListener { scanKontak() }
         tombolBatalJeda.setOnClickListener { batalJeda() }
 
         mintaIzinNotifikasi()
@@ -86,6 +88,55 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED) return
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 2) {
+            if (grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                scanKontak()
+            } else {
+                statusLog.text = "Izin baca kontak ditolak"
+            }
+        }
+    }
+
+    private fun scanKontak() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+            checkSelfPermission(Manifest.permission.READ_CONTACTS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
+            return
+        }
+
+        val nama = HashSet<String>()
+        try {
+            contentResolver.query(
+                ContactsContract.Contacts.CONTENT_URI,
+                arrayOf(ContactsContract.Contacts.DISPLAY_NAME),
+                null, null, null
+            )?.use { k ->
+                val indeks = k.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME)
+                while (k.moveToNext()) {
+                    val n = k.getString(indeks)?.trim() ?: continue
+                    if (n.isNotEmpty()) nama.add(n)
+                }
+            }
+        } catch (_: Exception) {
+            statusLog.text = "Gagal membaca kontak"
+            return
+        }
+
+        for (n in nama) Prefs.kenalKontak(this, n)
+        WaListener.catat("Scan kontak: ${nama.size} nama dimuat")
+        perbaruiDaftarKontak()
+        statusLog.text = "Scan selesai · ${nama.size} kontak masuk daftar"
     }
 
     private fun bukaIzin() {
@@ -117,7 +168,8 @@ class MainActivity : Activity() {
         if (namaList.isEmpty()) {
             keteranganKontak.visibility = View.VISIBLE
             keteranganKontak.text =
-                "Belum ada kontak. Daftar terisi otomatis saat ada notifikasi WhatsApp masuk."
+                "Belum ada kontak. Tekan Scan Kontak HP, atau tunggu " +
+                    "notifikasi WhatsApp masuk."
             return
         }
         keteranganKontak.visibility = View.GONE
