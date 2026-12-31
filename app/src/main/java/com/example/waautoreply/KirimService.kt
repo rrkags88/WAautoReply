@@ -29,7 +29,9 @@ class KirimService : AccessibilityService() {
         if (event.packageName != PAKET_WA && event.packageName != PAKET_WABIZ) return
 
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && TARGET == null) {
-            Aktivitas.terakhirDipakai = System.currentTimeMillis()
+            if (sedangKetik()) {
+                Aktivitas.terakhirDipakai = System.currentTimeMillis()
+            }
         }
 
         if (TARGET == null) return
@@ -39,6 +41,12 @@ class KirimService : AccessibilityService() {
 
         utama.removeCallbacks(pekerja)
         utama.postDelayed(pekerja, 1500)
+    }
+
+    private fun sedangKetik(): Boolean {
+        val akar = rootInActiveWindow ?: return false
+        val fokus = akar.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+        return fokus.isEditable && fokus.className == "android.widget.EditText"
     }
 
     private fun kerjakan() {
