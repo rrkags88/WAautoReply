@@ -153,9 +153,9 @@ class WaListener : NotificationListenerService() {
             .addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or
-                    Intent.FLAG_SHOW_WHEN_LOCKED or
-                    Intent.FLAG_TURN_SCREEN_ON or
-                    Intent.FLAG_ACQUIRE_CAUSES_WAKEUP
+                    FLAG_SHOW_WHEN_LOCKED or
+                    FLAG_TURN_SCREEN_ON or
+                    FLAG_ACQUIRE_CAUSES_WAKEUP
             )
             .putExtra("pesan", pesan)
 
@@ -246,6 +246,12 @@ class WaListener : NotificationListenerService() {
         private const val TAG = "WAautoReply"
         private const val PAKET_WA = "com.whatsapp"
         private const val PAKET_WABIZ = "com.whatsapp.w4b"
+
+        // Nilai sama dengan konstanta resmi API 27+ (compileSdk proyek < 27)
+        private const val FLAG_SHOW_WHEN_LOCKED = 0x80000000
+        private const val FLAG_TURN_SCREEN_ON = 0x08000000
+        private const val FLAG_ACQUIRE_CAUSES_WAKEUP = 0x10000000
+
         val LOGS = mutableListOf<String>()
 
         fun catat(teks: String) {
