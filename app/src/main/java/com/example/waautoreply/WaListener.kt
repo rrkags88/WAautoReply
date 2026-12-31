@@ -120,7 +120,7 @@ class WaListener : NotificationListenerService() {
 
         salin(teks)
         try {
-            pesan.buka?.send(applicationContext)
+            pesan.buka?.send(applicationContext, 0, null)
             catat("Chat ${pesan.nama} dibuka, balasan disalin")
             beriTahu("Balasan disalin", "Chat ${pesan.nama} terbuka. Tempel lalu kirim.")
         } catch (_: Exception) {
