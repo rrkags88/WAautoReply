@@ -30,10 +30,12 @@ jobs:
           set -o pipefail
           gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
 
-      - name: Ringkasan error
-        if: always()
-        run: |
-          grep -n -E "e: |error:|Could not resolve|What went wrong|Caused by" build.log | head -60 || true
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WAautoReply-debug
+          path: app/build/outputs/apk/debug/*.apk
 
       - name: Upload log
         if: always()
