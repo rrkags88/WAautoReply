@@ -11,41 +11,38 @@
         android:padding="20dp">
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="WAautoReply"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Balas otomatis pesan WhatsApp yang kamu lewati."
-            android:textSize="13sp" />
-
-        <TextView
             android:id="@+id/statusIzin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:text="Izin: belum aktif"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:text="Izin notifikasi: belum aktif"
+            android:textSize="15sp" />
 
         <Button
             android:id="@+id/tombolIzin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Aktifkan Izin Notifikasi" />
+            android:text="Buka setelan izin notifikasi" />
+
+        <TextView
+            android:id="@+id/statusAkses"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Layanan akses: belum aktif"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/tombolAkses"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Buka setelan layanan akses" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Jeda sebelum membalas (menit)"
-            android:textSize="14sp" />
+            android:layout_marginTop="16dp"
+            android:text="Jeda (menit)"
+            android:textSize="13sp" />
 
         <EditText
             android:id="@+id/kotakJeda"
@@ -57,23 +54,29 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:text="Isi balasan"
-            android:textSize="14sp" />
+            android:textSize="13sp" />
 
         <EditText
             android:id="@+id/kotakPesan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Maaf sedang tidak bisa balas, nanti saya hubungi."
             android:inputType="textMultiLine"
-            android:minLines="3" />
+            android:minLines="2" />
+
+        <CheckBox
+            android:id="@+id/kotakOtomatis"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Kirim otomatis (butuh layanan akses)" />
 
         <Button
             android:id="@+id/tombolSimpan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             android:text="Simpan" />
 
         <TextView
@@ -81,7 +84,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:textSize="12sp" />
-
+            android:textSize="13sp" />
     </LinearLayout>
 </ScrollView>
