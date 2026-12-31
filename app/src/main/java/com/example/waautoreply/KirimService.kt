@@ -155,4 +155,33 @@ class KirimService : AccessibilityService() {
             }
         }
         return null
-   
+    }
+
+    private fun salin(teks: String) {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("balasan", teks))
+    }
+
+    override fun onInterrupt() {
+        WaListener.catat("Layanan akses terganggu")
+    }
+
+    override fun onDestroy() {
+        AKTIF = false
+        TARGET = null
+        utama.removeCallbacks(pekerja)
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val PAKET_WA = "com.whatsapp"
+        private const val PAKET_WABIZ = "com.whatsapp.w4b"
+
+        @Volatile
+        var AKTIF = false
+            private set
+
+        @Volatile
+        var TARGET: Pesan? = null
+    }
+}
