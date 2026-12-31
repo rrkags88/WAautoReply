@@ -66,6 +66,13 @@ class WaListener : NotificationListenerService() {
             return
         }
 
+        Prefs.kenalKontak(this, nama)
+
+        if (Prefs.dinonaktifkan(this, nama)) {
+            catat("$nama dinonaktifkan — tidak dibalas")
+            return
+        }
+
         if (antrian.any { it.sbnKey == sbn.key }) return
 
         antrian.add(
