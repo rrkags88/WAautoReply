@@ -85,4 +85,98 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED) return
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATION
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    private fun bukaIzin() {
+        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+
+    private fun bukaAkses() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    private fun simpan() {
+        val jeda = kotakJeda.text.toString().toIntOrNull() ?: 5
+        Prefs.simpan(this, jeda, kotakPesan.text.toString().trim(), kotakOtomatis.isChecked)
+
+        val nonaktif = HashSet<String>()
+        for (i in 0 until daftarKontak.childCount) {
+            val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
+            if (!kotak.isChecked) nonaktif.add(kotak.text.toString())
+        }
+        Prefs.simpanKontakNonaktif(this, nonaktif)
+
+        perbaruiStatus()
+        statusLog.text = "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif"
+    }
+
+    private fun perbaruiDaftarKontak() {
+        daftarKontak.removeAllViews()
+        val namaList = Prefs.daftarKontak(this)
+        if (namaList.isEmpty()) {
+            keteranganKontak.visibility = View.VISIBLE
+            keteranganKontak.text =
+                "Belum ada kontak. Daftar terisi otomatis saat ada notifikasi WhatsApp masuk."
+            return
+        }
+        keteranganKontak.visibility = View.GONE
+
+        val nonaktif = Prefs.kontakNonaktif(this)
+        for (nama in namaList) {
+            val kotak = CheckBox(this)
+            kotak.text = nama
+            kotak.isChecked = !nonaktif.contains(nama)
+            daftarKontak.addView(kotak)
+        }
+    }
+
+    private fun mulaiJeda() {
+        val menit = kotakJedaManual.text.toString().toIntOrNull()
+        if (menit == null || menit < 1) {
+            statusJedaManual.text = "Isi menit yang benar, minimal 1"
+            return
+        }
+        Aktivitas.mulaiJedaManual(menit)
+        WaListener.catat("Jeda manual $menit menit dimulai")
+        perbaruiJedaManual()
+    }
+
+    private fun batalJeda() {
+        Aktivitas.batalJedaManual()
+        WaListener.catat("Jeda manual dibatalkan")
+        perbaruiJedaManual()
+    }
+
+    private fun perbaruiJedaManual() {
+        if (Aktivitas.jedaManualAktif()) {
+            val sisaMs = Aktivitas.jedaManualSampai - System.currentTimeMillis()
+            val sisaMenit = sisaMs / 60_000
+            val sisaDetik = (sisaMs % 60_000) / 1000
+            statusJedaManual.text = "Jeda manual: aktif · sisa $sisaMenit m $sisaDetik d"
+            tombolBatalJeda.visibility = View.VISIBLE
+        } else {
+            statusJedaManual.text = "Jeda manual: tidak aktif"
+            tombolBatalJeda.visibility = View.GONE
+        }
+    }
+
+    private fun perbaruiStatus() {
+        statusIzin.text =
+            if (izinListenerAktif()) "Izin notifikasi: aktif ✓" else "Izin notifikasi: belum aktif"
+
+        statusAkses.text =
+            if (KirimService.AKTIF) "Layanan akses: aktif ✓" else "Layanan akses: belum aktif"
+
+        val log = WaListener.LOGS
+        statusLog.text = if (log.isEmpty()) "Belum ada aktivitas." else log.joinToString("\n")
+    }
+
+    private fun izinListenerAktif(): Boolean {
+        val daftar = Settings.Secure.getString(
+            contentResolver, "enabled_notification_listeners"
+        ) ?: return false
+        val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
+        return daftar.contains(nama) || daftar.contains(packageName)
+    }
+}
