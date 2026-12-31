@@ -1,6 +1,9 @@
 package com.example.waautoreply
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -47,27 +50,38 @@ class KirimService : AccessibilityService() {
 
         val kotak = cariKotakPesan(akar)
         if (kotak == null) {
-            WaListener.catat("Kotak pesan belum ketemu")
+            WaListener.catat("Kotak pesan tidak ada · anak=${akar.childCount}")
             sibuk = false
             ulangi()
             return
         }
 
+        val teks = Prefs.pesan(applicationContext)
         val arg = Bundle()
         arg.putCharSequence(
-            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-            Prefs.pesan(applicationContext)
+            AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, teks
         )
 
-        if (!kotak.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arg)) {
-            WaListener.catat("Gagal mengisi balasan")
-            TARGET = null
-            sibuk = false
-            percobaan = 0
+        if (kotak.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arg)) {
+            utama.postDelayed({ tekanKirim(target) }, 900)
             return
         }
 
-        utama.postDelayed({ tekanKirim(target) }, 900)
+        salin(teks)
+        kotak.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        if (kotak.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
+            WaListener.catat("Balasan diisi lewat tempel")
+            utama.postDelayed({ tekanKirim(target) }, 900)
+            return
+        }
+
+        WaListener.catat(
+            "Gagal isi balasan · id=${kotak.viewIdResourceName} " +
+                "desc=${kotak.contentDescription} kelas=${kotak.className}"
+        )
+        TARGET = null
+        sibuk = false
+        percobaan = 0
     }
 
     private fun tekanKirim(target: Pesan) {
@@ -76,7 +90,7 @@ class KirimService : AccessibilityService() {
         if (tombol != null && tombol.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
             WaListener.catat("Terkirim otomatis ke ${target.nama}")
         } else {
-            WaListener.catat("Balasan terisi, tombol kirim tidak ketemu")
+            WaListener.catat("Tombol kirim tidak ketemu")
         }
         TARGET = null
         sibuk = false
@@ -131,8 +145,8 @@ class KirimService : AccessibilityService() {
             val id = node.viewIdResourceName?.lowercase() ?: ""
             val desc = node.contentDescription?.toString()?.lowercase() ?: ""
             if (node.isEnabled &&
-                (id.endsWith("/send") || desc == "kirim" || desc == "send" ||
-                    desc == "send message" || desc == "kirim pesan")
+                (id.endsWith("/send") || id.contains("send_button") ||
+                    desc.contains("kirim") || desc.contains("send"))
             ) {
                 return node
             }
@@ -141,28 +155,4 @@ class KirimService : AccessibilityService() {
             }
         }
         return null
-    }
-
-    override fun onInterrupt() {
-        WaListener.catat("Layanan akses terganggu")
-    }
-
-    override fun onDestroy() {
-        AKTIF = false
-        TARGET = null
-        utama.removeCallbacks(pekerja)
-        super.onDestroy()
-    }
-
-    companion object {
-        private const val PAKET_WA = "com.whatsapp"
-        private const val PAKET_WABIZ = "com.whatsapp.w4b"
-
-        @Volatile
-        var AKTIF = false
-            private set
-
-        @Volatile
-        var TARGET: Pesan? = null
-    }
-}
+   
