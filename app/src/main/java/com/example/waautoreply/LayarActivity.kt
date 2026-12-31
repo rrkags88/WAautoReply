@@ -26,6 +26,7 @@ class LayarActivity : Activity() {
             return
         }
 
+        SUDAH_JALAN = true
         KirimService.TARGET = pesan
         WaListener.catat("Layar dibangunkan untuk ${pesan.nama}")
 
@@ -41,5 +42,10 @@ class LayarActivity : Activity() {
     override fun onDestroy() {
         WaListener.catat("LayarActivity selesai")
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        var SUDAH_JALAN = false
     }
 }
