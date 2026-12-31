@@ -54,8 +54,17 @@ class WaListener : NotificationListenerService() {
         val teks = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
 
         if (nama.isBlank() || teks.isBlank()) return
-        if (notif.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
-        if (iniGrup(nama, extras)) return
+
+        if (notif.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
+            catat("Rangkuman grup $nama — tidak dibalas")
+            return
+        }
+
+        if (iniGrup(nama, extras)) {
+            catat("Grup $nama — tidak dibalas")
+            return
+        }
+
         if (antrian.any { it.sbnKey == sbn.key }) return
 
         antrian.add(
@@ -67,7 +76,7 @@ class WaListener : NotificationListenerService() {
                 masukPada = System.currentTimeMillis()
             )
         )
-        catat("Pesan masuk dari $nama")
+        catat("Pesan pribadi dari $nama")
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
