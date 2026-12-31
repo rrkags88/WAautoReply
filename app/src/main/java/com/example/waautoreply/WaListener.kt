@@ -3,7 +3,6 @@ package com.example.waautoreply
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -20,21 +19,13 @@ import java.util.Locale
 
 class WaListener : NotificationListenerService() {
 
-    private val main = Handler(Looper.getMainLooper())
+    private val utama = Handler(Looper.getMainLooper())
     private val antrian = ArrayList<Pesan>()
-
-    private data class Pesan(
-        val sbnKey: String,
-        val nama: String,
-        val nomor: String?,
-        val buka: PendingIntent?,
-        val masukPada: Long
-    )
 
     private val pengecek = object : Runnable {
         override fun run() {
             periksaJatuhTempo()
-            main.postDelayed(this, 15000)
+            utama.postDelayed(this, 15000)
         }
     }
 
@@ -49,7 +40,7 @@ class WaListener : NotificationListenerService() {
         super.onListenerConnected()
         Log.d(TAG, "Listener aktif")
         catat("Listener aktif")
-        main.postDelayed(pengecek, 15000)
+        utama.postDelayed(pengecek, 15000)
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
@@ -105,8 +96,21 @@ class WaListener : NotificationListenerService() {
 
     private fun balas(pesan: Pesan) {
         val teks = Prefs.pesan(applicationContext)
-        val nomor = pesan.nomor
+        val otomatis = Prefs.kirimOtomatis(applicationContext) && KirimService.AKTIF
 
+        if (otomatis) {
+            KirimService.TARGET = pesan
+            try {
+                pesan.buka?.send(applicationContext, 0, null)
+                catat("Membuka chat ${pesan.nama} untuk kirim otomatis")
+            } catch (_: Exception) {
+                catat("Gagal membuka chat ${pesan.nama}")
+                KirimService.TARGET = null
+            }
+            return
+        }
+
+        val nomor = pesan.nomor
         if (nomor != null) {
             val intent = Intent(
                 Intent.ACTION_VIEW,
@@ -148,15 +152,8 @@ class WaListener : NotificationListenerService() {
         getSystemService(NotificationManager::class.java).notify(100, n)
     }
 
-    private fun catat(teks: String) {
-        val jam = SimpleDateFormat("HH:mm", Locale.US).format(Date())
-        Log.d(TAG, teks)
-        LOGS.add(0, "$jam · $teks")
-        if (LOGS.size > 20) LOGS.removeAt(LOGS.size - 1)
-    }
-
     override fun onDestroy() {
-        main.removeCallbacks(pengecek)
+        utama.removeCallbacks(pengecek)
         super.onDestroy()
     }
 
@@ -165,5 +162,12 @@ class WaListener : NotificationListenerService() {
         private const val PAKET_WA = "com.whatsapp"
         private const val PAKET_WABIZ = "com.whatsapp.w4b"
         val LOGS = mutableListOf<String>()
+
+        fun catat(teks: String) {
+            val jam = SimpleDateFormat("HH:mm", Locale.US).format(Date())
+            Log.d(TAG, teks)
+            LOGS.add(0, "$jam · $teks")
+            if (LOGS.size > 20) LOGS.removeAt(LOGS.size - 1)
+        }
     }
 }
