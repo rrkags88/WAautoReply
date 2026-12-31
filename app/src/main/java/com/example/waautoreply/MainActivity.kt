@@ -10,9 +10,11 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -26,6 +28,8 @@ class MainActivity : Activity() {
     private lateinit var kotakOtomatis: CheckBox
     private lateinit var kotakJedaManual: EditText
     private lateinit var tombolBatalJeda: Button
+    private lateinit var daftarKontak: LinearLayout
+    private lateinit var keteranganKontak: TextView
 
     private val utama = Handler(Looper.getMainLooper())
 
@@ -49,6 +53,8 @@ class MainActivity : Activity() {
         kotakOtomatis = findViewById(R.id.kotakOtomatis)
         kotakJedaManual = findViewById(R.id.kotakJedaManual)
         tombolBatalJeda = findViewById(R.id.tombolBatalJeda)
+        daftarKontak = findViewById(R.id.daftarKontak)
+        keteranganKontak = findViewById(R.id.keteranganKontak)
 
         kotakJeda.setText(Prefs.jedaMenit(this).toString())
         kotakPesan.setText(Prefs.pesan(this))
@@ -66,6 +72,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         perbaruiStatus()
+        perbaruiDaftarKontak()
         utama.post(penghitung)
     }
 
@@ -78,70 +85,4 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED) return
-        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-    }
-
-    private fun bukaIzin() {
-        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-    }
-
-    private fun bukaAkses() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-    }
-
-    private fun simpan() {
-        val jeda = kotakJeda.text.toString().toIntOrNull() ?: 5
-        Prefs.simpan(this, jeda, kotakPesan.text.toString().trim(), kotakOtomatis.isChecked)
-        perbaruiStatus()
-        statusLog.text = "Tersimpan · jeda $jeda menit"
-    }
-
-    private fun mulaiJeda() {
-        val menit = kotakJedaManual.text.toString().toIntOrNull()
-        if (menit == null || menit < 1) {
-            statusJedaManual.text = "Isi menit yang benar, minimal 1"
-            return
-        }
-        Aktivitas.mulaiJedaManual(menit)
-        WaListener.catat("Jeda manual $menit menit dimulai")
-        perbaruiJedaManual()
-    }
-
-    private fun batalJeda() {
-        Aktivitas.batalJedaManual()
-        WaListener.catat("Jeda manual dibatalkan")
-        perbaruiJedaManual()
-    }
-
-    private fun perbaruiJedaManual() {
-        if (Aktivitas.jedaManualAktif()) {
-            val sisaMs = Aktivitas.jedaManualSampai - System.currentTimeMillis()
-            val sisaMenit = sisaMs / 60_000
-            val sisaDetik = (sisaMs % 60_000) / 1000
-            statusJedaManual.text = "Jeda manual: aktif · sisa $sisaMenit m $sisaDetik d"
-            tombolBatalJeda.visibility = TextView.VISIBLE
-        } else {
-            statusJedaManual.text = "Jeda manual: tidak aktif"
-            tombolBatalJeda.visibility = TextView.GONE
-        }
-    }
-
-    private fun perbaruiStatus() {
-        statusIzin.text =
-            if (izinListenerAktif()) "Izin notifikasi: aktif ✓" else "Izin notifikasi: belum aktif"
-
-        statusAkses.text =
-            if (KirimService.AKTIF) "Layanan akses: aktif ✓" else "Layanan akses: belum aktif"
-
-        val log = WaListener.LOGS
-        statusLog.text = if (log.isEmpty()) "Belum ada aktivitas." else log.joinToString("\n")
-    }
-
-    private fun izinListenerAktif(): Boolean {
-        val daftar = Settings.Secure.getString(
-            contentResolver, "enabled_notification_listeners"
-        ) ?: return false
-        val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
-        return daftar.contains(nama) || daftar.contains(packageName)
-    }
-}
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATION
