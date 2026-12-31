@@ -150,8 +150,21 @@ class WaListener : NotificationListenerService() {
         val id = pesan.sbnKey.hashCode()
 
         val intent = Intent(this, LayarActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or
+                    Intent.FLAG_SHOW_WHEN_LOCKED or
+                    Intent.FLAG_TURN_SCREEN_ON or
+                    Intent.FLAG_ACQUIRE_CAUSES_WAKEUP
+            )
             .putExtra("pesan", pesan)
+
+        try {
+            startActivity(intent)
+            catat("Membangun layar langsung untuk ${pesan.nama}")
+        } catch (_: Exception) {
+            catat("Gagal bangun layar langsung, pakai notifikasi")
+        }
 
         val minta = PendingIntent.getActivity(
             this, id, intent,
@@ -169,7 +182,6 @@ class WaListener : NotificationListenerService() {
             .build()
 
         getSystemService(NotificationManager::class.java).notify(id, n)
-        catat("Notifikasi layar dikirim untuk ${pesan.nama}")
 
         utama.postDelayed({
             getSystemService(NotificationManager::class.java).cancel(id)
