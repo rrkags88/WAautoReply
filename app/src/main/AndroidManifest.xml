@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:allowBackup="true"
-        android:label="WAautoReply"
+        android:icon="@android:drawable/ic_dialog_email"
+        android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WAautoReply">
+        android:theme="@style/AppTheme">
 
         <activity
             android:name=".MainActivity"
@@ -18,10 +22,18 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".LayarActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
         <service
             android:name=".WaListener"
             android:exported="false"
-            android:label="WAautoReply"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -31,7 +43,6 @@
         <service
             android:name=".KirimService"
             android:exported="false"
-            android:label="WAautoReply"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -40,5 +51,7 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/aksesibilitas" />
         </service>
+
     </application>
+
 </manifest>
