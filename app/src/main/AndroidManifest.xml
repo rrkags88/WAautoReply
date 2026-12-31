@@ -2,11 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:allowBackup="true"
-        android:label="@string/app_name"
+        android:label="WAautoReply"
+        android:supportsRtl="true"
         android:theme="@style/Theme.WAautoReply">
 
         <activity
@@ -20,13 +20,25 @@
 
         <service
             android:name=".WaListener"
-            android:exported="true"
-            android:label="@string/app_name"
+            android:exported="false"
+            android:label="WAautoReply"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 
+        <service
+            android:name=".KirimService"
+            android:exported="false"
+            android:label="WAautoReply"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/aksesibilitas" />
+        </service>
     </application>
 </manifest>
