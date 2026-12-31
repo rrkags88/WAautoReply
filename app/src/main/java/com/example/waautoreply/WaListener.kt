@@ -111,6 +111,10 @@ class WaListener : NotificationListenerService() {
         val otomatis = Prefs.kirimOtomatis(applicationContext) && KirimService.AKTIF
 
         if (otomatis) {
+            if (Aktivitas.baruBaru(10 * 60_000L)) {
+                catat("Kamu sedang pakai WhatsApp — balasan ${pesan.nama} dilewati")
+                return
+            }
             bangunkanLayar(pesan)
             return
         }
