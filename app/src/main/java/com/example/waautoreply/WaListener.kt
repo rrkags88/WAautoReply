@@ -3,6 +3,7 @@ package com.example.waautoreply
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -26,7 +27,7 @@ class WaListener : NotificationListenerService() {
         val sbnKey: String,
         val nama: String,
         val nomor: String?,
-        val buka: android.app.PendingIntent?,
+        val buka: PendingIntent?,
         val masukPada: Long
     )
 
@@ -89,7 +90,11 @@ class WaListener : NotificationListenerService() {
 
         antrian.removeAll(siap)
         val pesan = siap.first()
-        if (masihAda(pesan)) balas(pesan) else catat("Notifikasi $${pesan.nama} sudah hilang, dilewati")
+        if (masihAda(pesan)) {
+            balas(pesan)
+        } else {
+            catat("Notifikasi ${pesan.nama} sudah hilang, dilewati")
+        }
     }
 
     private fun masihAda(pesan: Pesan): Boolean = try {
