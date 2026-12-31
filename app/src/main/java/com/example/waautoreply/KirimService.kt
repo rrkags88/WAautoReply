@@ -26,9 +26,14 @@ class KirimService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        if (event.packageName != PAKET_WA && event.packageName != PAKET_WABIZ) return
+
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && TARGET == null) {
+            Aktivitas.terakhirDipakai = System.currentTimeMillis()
+        }
+
         if (TARGET == null) return
         if (sibuk) return
-        if (event.packageName != PAKET_WA && event.packageName != PAKET_WABIZ) return
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             event.eventType != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) return
 
