@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.Button
 import android.widget.CheckBox
@@ -18,9 +20,21 @@ class MainActivity : Activity() {
     private lateinit var statusIzin: TextView
     private lateinit var statusAkses: TextView
     private lateinit var statusLog: TextView
+    private lateinit var statusJedaManual: TextView
     private lateinit var kotakJeda: EditText
     private lateinit var kotakPesan: EditText
     private lateinit var kotakOtomatis: CheckBox
+    private lateinit var kotakJedaManual: EditText
+    private lateinit var tombolBatalJeda: Button
+
+    private val utama = Handler(Looper.getMainLooper())
+
+    private val penghitung = object : Runnable {
+        override fun run() {
+            perbaruiJedaManual()
+            utama.postDelayed(this, 1000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,9 +43,12 @@ class MainActivity : Activity() {
         statusIzin = findViewById(R.id.statusIzin)
         statusAkses = findViewById(R.id.statusAkses)
         statusLog = findViewById(R.id.statusLog)
+        statusJedaManual = findViewById(R.id.statusJedaManual)
         kotakJeda = findViewById(R.id.kotakJeda)
         kotakPesan = findViewById(R.id.kotakPesan)
         kotakOtomatis = findViewById(R.id.kotakOtomatis)
+        kotakJedaManual = findViewById(R.id.kotakJedaManual)
+        tombolBatalJeda = findViewById(R.id.tombolBatalJeda)
 
         kotakJeda.setText(Prefs.jedaMenit(this).toString())
         kotakPesan.setText(Prefs.pesan(this))
@@ -40,6 +57,8 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.tombolIzin).setOnClickListener { bukaIzin() }
         findViewById<Button>(R.id.tombolAkses).setOnClickListener { bukaAkses() }
         findViewById<Button>(R.id.tombolSimpan).setOnClickListener { simpan() }
+        findViewById<Button>(R.id.tombolJedaManual).setOnClickListener { mulaiJeda() }
+        tombolBatalJeda.setOnClickListener { batalJeda() }
 
         mintaIzinNotifikasi()
     }
@@ -47,6 +66,12 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         perbaruiStatus()
+        utama.post(penghitung)
+    }
+
+    override fun onPause() {
+        utama.removeCallbacks(penghitung)
+        super.onPause()
     }
 
     private fun mintaIzinNotifikasi() {
@@ -69,6 +94,36 @@ class MainActivity : Activity() {
         Prefs.simpan(this, jeda, kotakPesan.text.toString().trim(), kotakOtomatis.isChecked)
         perbaruiStatus()
         statusLog.text = "Tersimpan · jeda $jeda menit"
+    }
+
+    private fun mulaiJeda() {
+        val menit = kotakJedaManual.text.toString().toIntOrNull()
+        if (menit == null || menit < 1) {
+            statusJedaManual.text = "Isi menit yang benar, minimal 1"
+            return
+        }
+        Aktivitas.mulaiJedaManual(menit)
+        WaListener.catat("Jeda manual $menit menit dimulai")
+        perbaruiJedaManual()
+    }
+
+    private fun batalJeda() {
+        Aktivitas.batalJedaManual()
+        WaListener.catat("Jeda manual dibatalkan")
+        perbaruiJedaManual()
+    }
+
+    private fun perbaruiJedaManual() {
+        if (Aktivitas.jedaManualAktif()) {
+            val sisaMs = Aktivitas.jedaManualSampai - System.currentTimeMillis()
+            val sisaMenit = sisaMs / 60_000
+            val sisaDetik = (sisaMs % 60_000) / 1000
+            statusJedaManual.text = "Jeda manual: aktif · sisa $sisaMenit m $sisaDetik d"
+            tombolBatalJeda.visibility = TextView.VISIBLE
+        } else {
+            statusJedaManual.text = "Jeda manual: tidak aktif"
+            tombolBatalJeda.visibility = TextView.GONE
+        }
     }
 
     private fun perbaruiStatus() {
