@@ -8,7 +8,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -141,15 +140,15 @@ class WaListener : NotificationListenerService() {
     }
 
     private fun iniGrup(nama: String, extras: Bundle): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (extras.getBundle(Notification.EXTRA_GROUP_CONVERSATION) != null) return true
-        }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
-
         val daftar = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return false
         if (daftar.isEmpty()) return false
-        val orang = daftar[0] as? Notification.Person ?: return false
-        val namaOrang = orang.name?.toString()?.trim() ?: return false
+        val item = daftar[0] ?: return false
+        val namaOrang = try {
+            item.javaClass.getMethod("getName").invoke(item)?.toString()?.trim()
+        } catch (_: Exception) {
+            null
+        } ?: return false
+
         return namaOrang.isNotBlank() && !namaOrang.equals(nama, ignoreCase = true)
     }
 
