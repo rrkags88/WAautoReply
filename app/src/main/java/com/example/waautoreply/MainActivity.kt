@@ -32,6 +32,10 @@ class MainActivity : Activity() {
     private lateinit var daftarKontak: LinearLayout
     private lateinit var keteranganKontak: TextView
 
+    // Daftar kontak hanya tampil setelah Scan, dan disembunyikan lagi
+    // setelah Simpan
+    private var daftarTampil = false
+
     private val utama = Handler(Looper.getMainLooper())
 
     private val penghitung = object : Runnable {
@@ -135,6 +139,7 @@ class MainActivity : Activity() {
 
         for (n in nama) Prefs.kenalKontak(this, n)
         WaListener.catat("Scan kontak: ${nama.size} nama dimuat")
+        daftarTampil = true
         perbaruiDaftarKontak()
         statusLog.text = "Scan selesai · ${nama.size} kontak masuk daftar"
     }
@@ -158,11 +163,22 @@ class MainActivity : Activity() {
         }
         Prefs.simpanKontakNonaktif(this, nonaktif)
 
+        // Sembunyikan daftar setelah disimpan
+        daftarTampil = false
+        perbaruiDaftarKontak()
+
         perbaruiStatus()
         statusLog.text = "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif"
     }
 
     private fun perbaruiDaftarKontak() {
+        if (!daftarTampil) {
+            daftarKontak.removeAllViews()
+            daftarKontak.visibility = View.GONE
+            keteranganKontak.visibility = View.GONE
+            return
+        }
+
         daftarKontak.removeAllViews()
         val namaList = Prefs.daftarKontak(this)
         if (namaList.isEmpty()) {
