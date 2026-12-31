@@ -8,6 +8,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
@@ -54,6 +56,7 @@ class WaListener : NotificationListenerService() {
 
         if (nama.isBlank() || teks.isBlank()) return
         if (notif.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (iniGrup(nama, extras)) return
         if (antrian.any { it.sbnKey == sbn.key }) return
 
         antrian.add(
@@ -135,6 +138,19 @@ class WaListener : NotificationListenerService() {
     private fun cariNomor(teks: String): String? {
         val m = Regex("(?:\\+|62|0)[0-9]{9,15}").find(teks) ?: return null
         return m.value.filter { it.isDigit() }
+    }
+
+    private fun iniGrup(nama: String, extras: Bundle): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (extras.getBundle(Notification.EXTRA_GROUP_CONVERSATION) != null) return true
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return false
+
+        val daftar = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return false
+        if (daftar.isEmpty()) return false
+        val orang = daftar[0] as? Notification.Person ?: return false
+        val namaOrang = orang.name?.toString()?.trim() ?: return false
+        return namaOrang.isNotBlank() && !namaOrang.equals(nama, ignoreCase = true)
     }
 
     private fun salin(teks: String) {
