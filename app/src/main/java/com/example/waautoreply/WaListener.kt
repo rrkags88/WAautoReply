@@ -152,7 +152,7 @@ class WaListener : NotificationListenerService() {
         val jam = SimpleDateFormat("HH:mm", Locale.US).format(Date())
         Log.d(TAG, teks)
         LOGS.add(0, "$jam · $teks")
-        if (LOGS.size > 20) LOGS.removeLast()
+        if (LOGS.size > 20) LOGS.removeAt(LOGS.size - 1)
     }
 
     override fun onDestroy() {
@@ -164,6 +164,6 @@ class WaListener : NotificationListenerService() {
         private const val TAG = "WAautoReply"
         private const val PAKET_WA = "com.whatsapp"
         private const val PAKET_WABIZ = "com.whatsapp.w4b"
-        val LOGS = ArrayDeque<String>()
+        val LOGS = mutableListOf<String>()
     }
 }
