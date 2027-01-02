@@ -70,8 +70,6 @@ class MainActivity : Activity() {
         perbaruiStatus()
         perbaruiDaftarKontak()
         mulaiBerjalan()
-        // Setiap kali aplikasi dibuka, daftar "sudah dibalas" direset
-        WaListener.resetSudahDibalas()
     }
 
     private fun mulaiBerjalan() {
@@ -179,7 +177,6 @@ class MainActivity : Activity() {
             return
         }
 
-        // Ini yang hilang kemarin: kembalikan container ke tampil
         daftarKontak.visibility = View.VISIBLE
 
         daftarKontak.removeAllViews()
