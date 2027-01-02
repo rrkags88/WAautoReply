@@ -11,6 +11,9 @@ object Prefs {
     private const val KUNCI_JEDA_MANUAL = "jeda_manual"
     private const val KUNCI_KONTAK = "daftar_kontak"
     private const val KUNCI_NONAKTIF = "kontak_nonaktif"
+    private const val KUNCI_JADWAL = "jadwal_aktif"
+    private const val KUNCI_MULAI = "jam_mulai"
+    private const val KUNCI_SELESAI = "jam_selesai"
 
     // Isi balasan bawaan — langsung terisi di aplikasi, tetap bisa diedit
     private const val PESAN_BAWAAN =
@@ -38,6 +41,38 @@ object Prefs {
             .putBoolean(KUNCI_OTOMATIS, otomatis)
             .putBoolean(KUNCI_JEDA_MANUAL, jedaManual)
             .apply()
+    }
+
+    // --- Jadwal jam aktif ---
+
+    fun jadwalAktif(ctx: Context): Boolean =
+        getFile(ctx).getBoolean(KUNCI_JADWAL, false)
+
+    fun jamMulai(ctx: Context): Int =
+        getFile(ctx).getInt(KUNCI_MULAI, 8)
+
+    fun jamSelesai(ctx: Context): Int =
+        getFile(ctx).getInt(KUNCI_SELESAI, 22)
+
+    fun simpanJadwal(ctx: Context, aktif: Boolean, mulai: Int, selesai: Int) {
+        getFile(ctx).edit()
+            .putBoolean(KUNCI_JADWAL, aktif)
+            .putInt(KUNCI_MULAI, mulai)
+            .putInt(KUNCI_SELESAI, selesai)
+            .apply()
+    }
+
+    // Benar kalau sekarang di dalam jam aktif.
+    // Bisa lewat tengah malam, misal 20:00 s/d 06:00.
+    fun dalamJamAktif(ctx: Context): Boolean {
+        val mulai = jamMulai(ctx)
+        val selesai = jamSelesai(ctx)
+        val sekarang = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return if (mulai <= selesai) {
+            sekarang in mulai until selesai
+        } else {
+            sekarang >= mulai || sekarang < selesai
+        }
     }
 
     fun kenalKontak(ctx: Context, nama: String) {
