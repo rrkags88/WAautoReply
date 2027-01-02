@@ -74,11 +74,7 @@ class MainActivity : Activity() {
         }
         findViewById<Button>(R.id.tombolSimpan).setOnClickListener { simpan() }
         findViewById<Button>(R.id.tombolScanKontak).setOnClickListener { scanKontak() }
-        findViewById<Button>(R.id.tombolTandasChat).setOnClickListener {
-            WaListener.tandasChatMasuk()
-            perbaruiDaftarChatMasuk()
-            statusLog.text = "Daftar chat masuk dikosongkan"
-        }
+        findViewById<Button>(R.id.tombolDibalas).setOnClickListener { tampilkanChatDibalas() }
 
         mintaIzinNotifikasi()
     }
@@ -88,7 +84,7 @@ class MainActivity : Activity() {
         perbaruiHalaman()
         perbaruiStatus()
         if (!daftarTampil) perbaruiDaftarKontak()
-        perbaruiDaftarChatMasuk()
+        perbaruiDaftarChatDibalas()
     }
 
     private fun perbaruiHalaman() {
@@ -197,3 +193,67 @@ class MainActivity : Activity() {
             val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
             stateKotak[kotak.text.toString()] = kotak.isChecked
         }
+
+        daftarKontak.removeAllViews()
+        val namaList = Prefs.daftarKontak(this)
+        if (namaList.isEmpty()) {
+            keteranganKontak.visibility = View.VISIBLE
+            keteranganKontak.text = "Belum ada kontak. Tekan Scan Kontak HP, atau tunggu notifikasi WhatsApp masuk."
+            return
+        }
+        keteranganKontak.visibility = View.GONE
+
+        val nonaktif = Prefs.kontakNonaktif(this)
+        for (nama in namaList) {
+            val kotak = CheckBox(this)
+            kotak.text = nama
+            kotak.isChecked = stateKotak[nama] ?: !nonaktif.contains(nama)
+            daftarKontak.addView(kotak)
+        }
+    }
+
+    private fun tampilkanChatDibalas() {
+        perbaruiDaftarChatDibalas()
+        statusLog.text = "Menampilkan chat yang sudah dibalas auto-reply"
+    }
+
+    private fun perbaruiDaftarChatDibalas() {
+        daftarChatMasuk.removeAllViews()
+        val daftar = WaListener.bacaChatDibalas()
+        if (daftar.isEmpty()) {
+            val kosong = TextView(this)
+            kosong.text = "Belum ada chat yang dibalas auto-reply"
+            kosong.textSize = 13f
+            daftarChatMasuk.addView(kosong)
+            return
+        }
+        for (chat in daftar) {
+            val baris = TextView(this)
+            baris.text = "${chat.waktu} · ${chat.nama}\n${chat.teks}"
+            baris.textSize = 13f
+            baris.setPadding(0, 12, 0, 12)
+            baris.setOnClickListener {
+                val pi = chat.intentB64?.let { WaListener.bukaIntent(it) }
+                if (pi != null) {
+                    pi.send(this, 0, null)
+                } else {
+                    statusLog.text = "Chat ${chat.nama} sudah tidak bisa dibuka (notifikasi lama)"
+                }
+            }
+            daftarChatMasuk.addView(baris)
+        }
+    }
+
+    private fun perbaruiStatus() {
+        statusIzin.text = if (izinListenerAktif()) "Izin notifikasi: aktif ✓" else "Izin notifikasi: belum aktif"
+        statusAkses.text = if (KirimService.AKTIF) "Layanan akses: aktif ✓" else "Layanan akses: belum aktif"
+        val log = WaListener.LOGS
+        statusLog.text = if (log.isEmpty()) "Belum ada aktivitas." else log.joinToString("\n")
+    }
+
+    private fun izinListenerAktif(): Boolean {
+        val daftar = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
+        return daftar.contains(nama) || daftar.contains(packageName)
+    }
+}
