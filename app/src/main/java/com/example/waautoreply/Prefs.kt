@@ -8,6 +8,7 @@ object Prefs {
     private const val KUNCI_JEDA = "jeda_menit"
     private const val KUNCI_PESAN = "isi_pesan"
     private const val KUNCI_OTOMATIS = "kirim_otomatis"
+    private const val KUNCI_JEDA_MANUAL = "jeda_manual"
     private const val KUNCI_KONTAK = "daftar_kontak"
     private const val KUNCI_NONAKTIF = "kontak_nonaktif"
 
@@ -27,11 +28,15 @@ object Prefs {
     fun kirimOtomatis(ctx: Context): Boolean =
         getFile(ctx).getBoolean(KUNCI_OTOMATIS, false)
 
-    fun simpan(ctx: Context, jeda: Int, pesan: String, otomatis: Boolean) {
+    fun jedaManual(ctx: Context): Boolean =
+        getFile(ctx).getBoolean(KUNCI_JEDA_MANUAL, false)
+
+    fun simpan(ctx: Context, jeda: Int, pesan: String, otomatis: Boolean, jedaManual: Boolean) {
         getFile(ctx).edit()
             .putInt(KUNCI_JEDA, jeda)
             .putString(KUNCI_PESAN, pesan)
             .putBoolean(KUNCI_OTOMATIS, otomatis)
+            .putBoolean(KUNCI_JEDA_MANUAL, jedaManual)
             .apply()
     }
 
