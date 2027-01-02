@@ -161,6 +161,24 @@ class WaListener : NotificationListenerService() {
         }
     }
 
+    private fun cariNomor(teks: String): String? {
+        val m = Regex("(?:\\+|62|0)[0-9]{9,15}").find(teks) ?: return null
+        return m.value.filter { it.isDigit() }
+    }
+
+    private fun iniGrup(nama: String, extras: Bundle): Boolean {
+        val daftar = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return false
+        if (daftar.isEmpty()) return false
+        val item = daftar[0] ?: return false
+        val namaOrang = try {
+            item.javaClass.getMethod("getName").invoke(item)?.toString()?.trim()
+        } catch (_: Exception) {
+            null
+        } ?: return false
+
+        return namaOrang.isNotBlank() && !namaOrang.equals(nama, ignoreCase = true)
+    }
+
     private fun salin(teks: String) {
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("balasan", teks))
