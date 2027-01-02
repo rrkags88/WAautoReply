@@ -2,12 +2,15 @@ package com.example.waautoreply
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.view.WindowManager
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -21,11 +24,41 @@ class WaListener : NotificationListenerService() {
     private val utama = Handler(Looper.getMainLooper())
     private val antrian = ArrayList<PesanAntre>()
 
+    @Volatile
+    private var layarMati = false
+
+    private val penerimaLayar = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> layarMati = true
+                Intent.ACTION_SCREEN_ON -> {
+                    layarMati = false
+                    utama.post { cobaBalasSemua() }
+                }
+            }
+        }
+    }
+
     private val pengecek = object : Runnable {
         override fun run() {
-            periksa()
+            cobaBalasSemua()
             utama.postDelayed(this, 15000)
         }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        registerReceiver(penerimaLayar, filter)
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(penerimaLayar) } catch (_: Exception) {}
+        utama.removeCallbacks(pengecek)
+        super.onDestroy()
     }
 
     override fun onListenerConnected() {
@@ -70,9 +103,11 @@ class WaListener : NotificationListenerService() {
         return if (a <= b) jam in a until b else jam >= a || jam < b
     }
 
-    private fun periksa() {
+    private fun cobaBalasSemua() {
+        if (layarMati) return
         val batas = Prefs.jedaMenit(applicationContext) * 60000L
         val siap = antrian.filter { System.currentTimeMillis() - it.masuk >= batas }
+        if (siap.isEmpty()) return
         antrian.removeAll(siap)
         for (p in siap) balas(p)
     }
