@@ -2,6 +2,7 @@ package com.example.waautoreply
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -46,6 +47,36 @@ class KirimService : AccessibilityService() {
                 return
             }
 
+            val pesanBalas = Prefs.pesan(this)
+            val kotak = cariKotakTeks(akar)
+
+            if (kotak != null && pesanBalas.isNotEmpty()) {
+                val arg = Bundle()
+                arg.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, pesanBalas)
+                val ok = kotak.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arg)
+                kotak.recycle()
+                if (!ok) {
+                    gagal("Gagal menulis pesan ke kotak chat")
+                    return
+                }
+                WaListener.catat("Pesan ditulis, tunggu tombol kirim...")
+                handler.postDelayed({ klikTombolKirim() }, 1500)
+            } else {
+                klikTombolKirim()
+            }
+        } catch (_: Exception) {
+            gagal("Error saat mengirim")
+        }
+    }
+
+    private fun klikTombolKirim() {
+        try {
+            val akar = rootInActiveWindow
+            if (akar == null) {
+                gagal("Jendela WhatsApp belum siap")
+                return
+            }
+
             val tombol = cariTombol(akar, arrayOf("Kirim", "Send", "Send message", "Kirim pesan"))
             if (tombol == null) {
                 gagal("Tombol kirim tidak ditemukan")
@@ -67,6 +98,16 @@ class KirimService : AccessibilityService() {
         } catch (_: Exception) {
             gagal("Error saat mengirim")
         }
+    }
+
+    private fun cariKotakTeks(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        if (node == null) return null
+        if (node.isEditable || node.className == "android.widget.EditText") return node
+        for (i in 0 until node.childCount) {
+            val hasil = cariKotakTeks(node.getChild(i))
+            if (hasil != null) return hasil
+        }
+        return null
     }
 
     private fun cariTombol(node: AccessibilityNodeInfo?, nama: Array<String>): AccessibilityNodeInfo? {
