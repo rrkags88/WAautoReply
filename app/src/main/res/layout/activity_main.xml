@@ -19,7 +19,7 @@
             android:singleLine="true"
             android:focusable="true"
             android:focusableInTouchMode="true"
-            android:text="Syarat penggunaan: aplikasi ini membantu membalas pesan WhatsApp secara otomatis — Anda bertanggung jawab penuh atas isi balasan.Patikan semua terceklis dan Kunci Hp Off Gunakan secara bijak dan sesuai ketentuan WhatsApp. Donasi: DANA 082331602169"
+            android:text=" Donasi: DANA 082331602169,,Aplikasi ini membantu membalas pesan WhatsApp secara otomatis — Anda bertanggung jawab penuh atas isi balasan.Patikan semua terceklis dan Kunci Hp Off Gunakan secara bijak dan sesuai ketentuan WhatsApp."
             android:textColor="#1B5E20"
             android:textSize="13sp" />
 
