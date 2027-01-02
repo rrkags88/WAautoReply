@@ -31,7 +31,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Aplikasi ini gratis dan tanpa iklan. Donasi Ke Dana 082331602169 biar pengembang lebih berkembang,Terimakasih."
+                android:text="Aplikasi ini gratis dan tanpa iklan. Kalau bermanfaat, pertimbangkan donasi seadanya untuk pengembangan lebih lanjut."
                 android:textColor="#E2E8F0"
                 android:textSize="13sp" />
 
@@ -39,7 +39,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Donasi: (ganti dengan nomor/e-wallet kamu)"
+                android:text="Donasi: Dana 082331602169"
                 android:textColor="#94A3B8"
                 android:textSize="13sp" />
         </LinearLayout>
