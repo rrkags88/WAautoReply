@@ -322,8 +322,8 @@ class WaListener : NotificationListenerService() {
             } catch (_: Exception) {}
         }
 
-        // Buka intent dari base64 (untuk membuka chat pengirim)
-        fun bukaIntent(b64: String): Intent? = try {
+        // Buka PendingIntent dari base64 (untuk membuka chat pengirim)
+        fun bukaIntent(b64: String): PendingIntent? = try {
             val bytes = Base64.decode(b64, Base64.DEFAULT)
             val data = Parcel.obtain()
             data.unmarshall(bytes, 0, bytes.size)
