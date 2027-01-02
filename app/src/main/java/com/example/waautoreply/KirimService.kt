@@ -52,7 +52,7 @@ class KirimService : AccessibilityService() {
 
         if (sudahDicoba) return
         sudahDicoba = true
-        handler.postDelayed({ cobaKirim() }, 3000)
+        handler.postDelayed({ cobaKirim() }, 1200)
     }
 
     private fun cobaKirim() {
@@ -76,7 +76,7 @@ class KirimService : AccessibilityService() {
                     return
                 }
                 WaListener.catat("Pesan ditulis, tunggu tombol kirim...")
-                handler.postDelayed({ klikTombolKirim() }, 1500)
+                handler.postDelayed({ klikTombolKirim() }, 800)
             } else {
                 klikTombolKirim()
             }
