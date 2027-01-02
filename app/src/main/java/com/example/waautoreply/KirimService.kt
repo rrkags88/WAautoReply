@@ -1,12 +1,15 @@
 package com.example.waautoreply
 
 import android.accessibilityservice.AccessibilityService
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.app.NotificationCompat
 
 class KirimService : AccessibilityService() {
 
@@ -105,7 +108,7 @@ class KirimService : AccessibilityService() {
                     sudahDicoba = false
                 }, 5000)
                 WaListener.catat("Balasan terkirim otomatis ✓")
-                // Kalau chat dibuka oleh aplikasi (bukan olehmu), kembali ke layar utama
+                kirimNotifKonfirmasi("Balasan terkirim ✓", "Pesan otomatis sudah dikirim.")
                 if (olehAplikasi) {
                     olehAplikasi = false
                     performGlobalAction(GLOBAL_ACTION_HOME)
@@ -116,6 +119,24 @@ class KirimService : AccessibilityService() {
         } catch (_: Exception) {
             gagal("Error saat mengirim")
         }
+    }
+
+    private fun kirimNotifKonfirmasi(judul: String, isi: String) {
+        try {
+            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            val id = "konfirmasi"
+            if (nm.getNotificationChannel(id) == null) {
+                val ch = NotificationChannel(id, "Konfirmasi balasan", NotificationManager.IMPORTANCE_DEFAULT)
+                nm.createNotificationChannel(ch)
+            }
+            val n = NotificationCompat.Builder(this, id)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(judul)
+                .setContentText(isi)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(1, n)
+        } catch (_: Exception) {}
     }
 
     private fun cariKotakTeks(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
