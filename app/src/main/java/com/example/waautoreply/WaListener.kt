@@ -13,11 +13,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Parcel
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import android.util.Base64
 import android.util.Log
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -75,6 +76,10 @@ class WaListener : NotificationListenerService() {
         val teks = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
 
         if (nama.isBlank() || teks.isBlank()) return
+
+        // Semua chat masuk dicatat + intent pembuka chat-nya disimpan
+        catatChat(nama, teks)
+        simpanChatMasuk(nama, teks, notif.contentIntent)
 
         if (notif.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
             catat("Rangkuman grup $nama — tidak dibalas")
@@ -139,13 +144,11 @@ class WaListener : NotificationListenerService() {
     }
 
     private fun balas(pesan: Pesan) {
-        // Jeda manual = aplikasi diam total
         if (Prefs.jedaManual(applicationContext)) {
             catat("Jeda manual aktif — ${pesan.nama} tidak dibalas")
             return
         }
 
-        // Kirim otomatis mati = tidak membalas sama sekali
         if (!Prefs.kirimOtomatis(applicationContext)) {
             catat("Kirim otomatis mati — ${pesan.nama} tidak dibalas")
             return
@@ -157,14 +160,11 @@ class WaListener : NotificationListenerService() {
             return
         }
 
-        // Di luar jam aktif = tidak membalas
         if (Prefs.jadwalAktif(applicationContext) && !Prefs.dalamJamAktif(applicationContext)) {
             catat("Di luar jam aktif — balasan ${pesan.nama} ditahan")
             return
         }
 
-        // Diam selama jeda menit kalau kamu sedang pakai WhatsApp.
-        // Dilewati kalau layar mati/terkunci — autochat tetap jalan.
         if (!layarMati) {
             val batasPakai = Prefs.jedaMenit(applicationContext) * 60_000L
             if (Aktivitas.baruBaru(batasPakai)) {
@@ -247,25 +247,23 @@ class WaListener : NotificationListenerService() {
 
         val LOGS = mutableListOf<String>()
 
+        // Satu chat masuk yang tersimpan
+        data class ChatMasuk(
+            val waktu: String,
+            val nama: String,
+            val teks: String,
+            val intentB64: String?
+        )
+
         fun catat(teks: String) {
             val jam = SimpleDateFormat("HH:mm", Locale.US).format(Date())
             Log.d(TAG, teks)
             LOGS.add(0, "$jam · $teks")
             if (LOGS.size > 20) LOGS.removeAt(LOGS.size - 1)
-
-            // Simpan ke file supaya riwayat tidak hilang
-            try {
-                val ctx = ctxApp ?: return
-                ctx.openFileOutput("log_balasan.txt", Context.MODE_APPEND).use {
-                    it.write("$jam · $teks\n".toByteArray())
-                }
-                val semua = ctx.openFileInput("log_balasan.txt").bufferedReader().readLines()
-                if (semua.size > 300) {
-                    ctx.openFileOutput("log_balasan.txt", Context.MODE_PRIVATE).use {
-                        it.write(semua.takeLast(300).joinToString("\n").toByteArray())
-                    }
-                }
-            } catch (_: Exception) {}
+            tulis("log_balasan.txt", "$jam · $teks", 300)
         }
-    }
-}
+
+        fun catatChat(nama: String, teks: String) {
+            val jam = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date())
+            val isi = teks.replace("\n", " ")
+            val pendek = if (isi.length > 120) isi.take(120) + "…"
