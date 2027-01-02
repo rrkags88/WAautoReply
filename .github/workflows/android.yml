@@ -18,17 +18,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # Gradle dari action — tidak butuh gradlew di repo
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Keystore debug disimpan antar build — semua APK bertanda tangan sama,
-      # jadi bisa menimpa aplikasi lama tanpa uninstall
-      - name: Cache keystore debug
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: debug-keystore-v1
+      - name: Pasang keystore debug
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
 
       - name: Build
         run: gradle assembleDebug
