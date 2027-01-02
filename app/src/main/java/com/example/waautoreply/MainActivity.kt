@@ -150,4 +150,111 @@ class MainActivity : Activity() {
         WaListener.catat("Scan kontak: ${nama.size} nama dimuat")
         daftarTampil = true
         perbaruiDaftarKontak()
-        statusLog.text = "Scan selesai · ${nama.size
+        statusLog.text = "Scan selesai · ${nama.size} kontak masuk daftar"
+    }
+
+    private fun simpan() {
+        val jeda = kotakJeda.text.toString().toIntOrNull() ?: 5
+        Prefs.simpan(this, jeda, kotakPesan.text.toString().trim(), kotakOtomatis.isChecked, kotakJedaManual.isChecked)
+
+        val mulai = kotakMulai.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 8
+        val selesai = kotakSelesai.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 22
+        Prefs.simpanJadwal(this, kotakJadwal.isChecked, mulai, selesai)
+
+        var ringkas = "Tersimpan · jeda $jeda menit"
+        if (daftarTampil) {
+            val nonaktif = HashSet<String>()
+            for (i in 0 until daftarKontak.childCount) {
+                val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
+                if (!kotak.isChecked) nonaktif.add(kotak.text.toString())
+            }
+            Prefs.simpanKontakNonaktif(this, nonaktif)
+            ringkas += " · ${nonaktif.size} kontak nonaktif"
+        }
+        if (kotakJadwal.isChecked) ringkas += " · jam $mulai–$selesai"
+
+        daftarTampil = false
+        stateKotak.clear()
+        perbaruiDaftarKontak()
+        perbaruiStatus()
+        statusLog.text = ringkas
+    }
+
+    private fun perbaruiDaftarKontak() {
+        if (!daftarTampil) {
+            daftarKontak.removeAllViews()
+            daftarKontak.visibility = View.GONE
+            keteranganKontak.visibility = View.GONE
+            return
+        }
+
+        daftarKontak.visibility = View.VISIBLE
+        for (i in 0 until daftarKontak.childCount) {
+            val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
+            stateKotak[kotak.text.toString()] = kotak.isChecked
+        }
+
+        daftarKontak.removeAllViews()
+        val namaList = Prefs.daftarKontak(this)
+        if (namaList.isEmpty()) {
+            keteranganKontak.visibility = View.VISIBLE
+            keteranganKontak.text = "Belum ada kontak. Tekan Scan Kontak HP, atau tunggu notifikasi WhatsApp masuk."
+            return
+        }
+        keteranganKontak.visibility = View.GONE
+
+        val nonaktif = Prefs.kontakNonaktif(this)
+        for (nama in namaList) {
+            val kotak = CheckBox(this)
+            kotak.text = nama
+            kotak.isChecked = stateKotak[nama] ?: !nonaktif.contains(nama)
+            daftarKontak.addView(kotak)
+        }
+    }
+
+    private fun tampilkanChatDibalas() {
+        perbaruiDaftarChatDibalas()
+        statusLog.text = "Menampilkan chat yang sudah dibalas auto-reply"
+    }
+
+    private fun perbaruiDaftarChatDibalas() {
+        daftarChatMasuk.removeAllViews()
+        val daftar = WaListener.bacaChatDibalas()
+        if (daftar.isEmpty()) {
+            val kosong = TextView(this)
+            kosong.text = "Belum ada chat yang dibalas auto-reply"
+            kosong.textSize = 13f
+            daftarChatMasuk.addView(kosong)
+            return
+        }
+        for (chat in daftar) {
+            val baris = TextView(this)
+            baris.text = "${chat.waktu} · ${chat.nama}\n${chat.teks}"
+            baris.textSize = 13f
+            baris.setPadding(0, 12, 0, 12)
+            baris.setOnClickListener {
+                val kunci = chat.intentB64
+                val pi = if (kunci != null) WaListener.bukaIntent(kunci) else null
+                if (pi != null) {
+                    pi.send(this, 0, null)
+                } else {
+                    statusLog.text = "Chat ${chat.nama} sudah tidak bisa dibuka (notifikasi lama)"
+                }
+            }
+            daftarChatMasuk.addView(baris)
+        }
+    }
+
+    private fun perbaruiStatus() {
+        statusIzin.text = if (izinListenerAktif()) "Izin notifikasi: aktif ✓" else "Izin notifikasi: belum aktif"
+        statusAkses.text = if (KirimService.AKTIF) "Layanan akses: aktif ✓" else "Layanan akses: belum aktif"
+        val log = WaListener.LOGS
+        statusLog.text = if (log.isEmpty()) "Belum ada aktivitas." else log.joinToString("\n")
+    }
+
+    private fun izinListenerAktif(): Boolean {
+        val daftar = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
+        return daftar.contains(nama) || daftar.contains(packageName)
+    }
+}
