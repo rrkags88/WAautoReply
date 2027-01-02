@@ -146,12 +146,18 @@ class MainActivity : Activity() {
         statusLog.text = "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif"
     }
 
-    private fun perbaruiDaftarKontak() {
+        private fun perbaruiDaftarKontak() {
         if (!daftarTampil) {
             daftarKontak.removeAllViews()
             daftarKontak.visibility = View.GONE
             keteranganKontak.visibility = View.GONE
             return
+        }
+
+        daftarKontak.removeAllViews()
+        val namaList = Prefs.daftarKontak(this)
+        WaListener.catat("Daftar kontak: ${namaList.size} nama · tampil=$daftarTampil")
+        if (namaList.isEmpty()) {
         }
 
         daftarKontak.removeAllViews()
