@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -227,6 +228,8 @@ class MainActivity : Activity() {
         for (nama in namaList) {
             val kotak = CheckBox(this)
             kotak.text = nama
+            kotak.setTextColor(Color.parseColor("#E2E8F0"))
+            kotak.buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#22C55E"))
             kotak.isChecked = stateKotak[nama] ?: !nonaktif.contains(nama)
             daftarKontak.addView(kotak)
         }
@@ -244,6 +247,7 @@ class MainActivity : Activity() {
             val kosong = TextView(this)
             kosong.text = "Belum ada chat yang dibalas auto-reply"
             kosong.textSize = 13f
+            kosong.setTextColor(Color.parseColor("#94A3B8"))
             daftarChatMasuk.addView(kosong)
             return
         }
@@ -251,6 +255,7 @@ class MainActivity : Activity() {
             val baris = TextView(this)
             baris.text = "${chat.waktu} · ${chat.nama}\n${chat.teks}"
             baris.textSize = 13f
+            baris.setTextColor(Color.parseColor("#E2E8F0"))
             baris.setPadding(0, 12, 0, 12)
             baris.setOnClickListener {
                 val kunci = chat.intentB64
