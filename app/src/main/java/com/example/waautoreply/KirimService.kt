@@ -1,6 +1,7 @@
 package com.example.waautoreply
 
 import android.accessibilityservice.AccessibilityService
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
@@ -10,6 +11,18 @@ class KirimService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var sudahDicoba = false
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        AKTIF = true
+        WaListener.catat("Layanan akses aktif")
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        AKTIF = false
+        WaListener.catat("Layanan akses mati")
+        return super.onUnbind(intent)
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
@@ -33,7 +46,6 @@ class KirimService : AccessibilityService() {
                 return
             }
 
-            // Cari tombol kirim — nama beda tiap bahasa/versi
             val tombol = cariTombol(akar, arrayOf("Kirim", "Send", "Send message", "Kirim pesan"))
             if (tombol == null) {
                 gagal("Tombol kirim tidak ditemukan")
@@ -44,7 +56,10 @@ class KirimService : AccessibilityService() {
             tombol.recycle()
 
             if (berhasil) {
-                tungguSelesai()
+                handler.postDelayed({
+                    menungguKirim = false
+                    sudahDicoba = false
+                }, 5000)
                 WaListener.catat("Balasan terkirim otomatis ✓")
             } else {
                 gagal("Klik tombol kirim gagal")
@@ -52,13 +67,6 @@ class KirimService : AccessibilityService() {
         } catch (_: Exception) {
             gagal("Error saat mengirim")
         }
-    }
-
-    private fun tungguSelesai() {
-        handler.postDelayed({
-            menungguKirim = false
-            sudahDicoba = false
-        }, 5000)
     }
 
     private fun cariTombol(node: AccessibilityNodeInfo?, nama: Array<String>): AccessibilityNodeInfo? {
