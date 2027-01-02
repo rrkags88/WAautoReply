@@ -7,8 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.view.View
@@ -23,27 +21,15 @@ class MainActivity : Activity() {
     private lateinit var statusIzin: TextView
     private lateinit var statusAkses: TextView
     private lateinit var statusLog: TextView
-    private lateinit var statusJedaManual: TextView
     private lateinit var kotakJeda: EditText
     private lateinit var kotakPesan: EditText
     private lateinit var kotakOtomatis: CheckBox
-    private lateinit var kotakJedaManual: EditText
-    private lateinit var tombolBatalJeda: Button
     private lateinit var daftarKontak: LinearLayout
     private lateinit var keteranganKontak: TextView
 
     // Daftar kontak hanya tampil setelah Scan, dan disembunyikan lagi
     // setelah Simpan
     private var daftarTampil = false
-
-    private val utama = Handler(Looper.getMainLooper())
-
-    private val penghitung = object : Runnable {
-        override fun run() {
-            perbaruiJedaManual()
-            utama.postDelayed(this, 1000)
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,12 +38,9 @@ class MainActivity : Activity() {
         statusIzin = findViewById(R.id.statusIzin)
         statusAkses = findViewById(R.id.statusAkses)
         statusLog = findViewById(R.id.statusLog)
-        statusJedaManual = findViewById(R.id.statusJedaManual)
         kotakJeda = findViewById(R.id.kotakJeda)
         kotakPesan = findViewById(R.id.kotakPesan)
         kotakOtomatis = findViewById(R.id.kotakOtomatis)
-        kotakJedaManual = findViewById(R.id.kotakJedaManual)
-        tombolBatalJeda = findViewById(R.id.tombolBatalJeda)
         daftarKontak = findViewById(R.id.daftarKontak)
         keteranganKontak = findViewById(R.id.keteranganKontak)
 
@@ -68,9 +51,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.tombolIzin).setOnClickListener { bukaIzin() }
         findViewById<Button>(R.id.tombolAkses).setOnClickListener { bukaAkses() }
         findViewById<Button>(R.id.tombolSimpan).setOnClickListener { simpan() }
-        findViewById<Button>(R.id.tombolJedaManual).setOnClickListener { mulaiJeda() }
         findViewById<Button>(R.id.tombolScanKontak).setOnClickListener { scanKontak() }
-        tombolBatalJeda.setOnClickListener { batalJeda() }
 
         mintaIzinNotifikasi()
     }
@@ -79,12 +60,6 @@ class MainActivity : Activity() {
         super.onResume()
         perbaruiStatus()
         perbaruiDaftarKontak()
-        utama.post(penghitung)
-    }
-
-    override fun onPause() {
-        utama.removeCallbacks(penghitung)
-        super.onPause()
     }
 
     private fun mintaIzinNotifikasi() {
@@ -196,36 +171,6 @@ class MainActivity : Activity() {
             kotak.text = nama
             kotak.isChecked = !nonaktif.contains(nama)
             daftarKontak.addView(kotak)
-        }
-    }
-
-    private fun mulaiJeda() {
-        val menit = kotakJedaManual.text.toString().toIntOrNull()
-        if (menit == null || menit < 1) {
-            statusJedaManual.text = "Isi menit yang benar, minimal 1"
-            return
-        }
-        Aktivitas.mulaiJedaManual(menit)
-        WaListener.catat("Jeda manual $menit menit dimulai")
-        perbaruiJedaManual()
-    }
-
-    private fun batalJeda() {
-        Aktivitas.batalJedaManual()
-        WaListener.catat("Jeda manual dibatalkan")
-        perbaruiJedaManual()
-    }
-
-    private fun perbaruiJedaManual() {
-        if (Aktivitas.jedaManualAktif()) {
-            val sisaMs = Aktivitas.jedaManualSampai - System.currentTimeMillis()
-            val sisaMenit = sisaMs / 60_000
-            val sisaDetik = (sisaMs % 60_000) / 1000
-            statusJedaManual.text = "Jeda manual: aktif · sisa $sisaMenit m $sisaDetik d"
-            tombolBatalJeda.visibility = View.VISIBLE
-        } else {
-            statusJedaManual.text = "Jeda manual: tidak aktif"
-            tombolBatalJeda.visibility = View.GONE
         }
     }
 
