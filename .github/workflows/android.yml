@@ -19,12 +19,15 @@ jobs:
           java-version: '17'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: actions/setup-gradle@v4
 
       - name: Pasang keystore debug
         run: |
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
+
+      - name: Cek keystore valid
+        run: keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey
 
       - name: Build
         run: gradle assembleDebug
