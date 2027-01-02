@@ -3,10 +3,13 @@ package com.example.waautoreply
 import android.Manifest
 import android.app.Activity
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.view.View
@@ -77,6 +80,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.tombolDibalas).setOnClickListener { tampilkanChatDibalas() }
 
         mintaIzinNotifikasi()
+        mintaIzinTambahan()
     }
 
     override fun onResume() {
@@ -103,6 +107,22 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
             == PackageManager.PERMISSION_GRANTED) return
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    private fun mintaIzinTambahan() {
+        // 1. Bebas optimasi baterai
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                data = Uri.parse("package:$packageName")
+            })
+        }
+        // 2. Tampil di atas aplikasi lain
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                data = Uri.parse("package:$packageName")
+            })
+        }
     }
 
     override fun onRequestPermissionsResult(
