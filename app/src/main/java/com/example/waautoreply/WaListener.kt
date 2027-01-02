@@ -179,7 +179,7 @@ class WaListener : NotificationListenerService() {
                     } catch (_: Exception) {
                         catat("Gagal membuka chat ${p.nama}")
                     }
-                }, 2500)
+                }, 1500)
             } else {
                 pi.send(this, 0, null)
                 catat("Membuka chat ${p.nama} untuk membalas")
