@@ -1,8 +1,6 @@
 package com.example.waautoreply
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.text.SimpleDateFormat
@@ -54,13 +53,6 @@ class WaListener : NotificationListenerService() {
             addAction(Intent.ACTION_SCREEN_ON)
         }
         registerReceiver(penerimaLayar, filter)
-
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val saluran = NotificationChannel(
-            SALURAN_BANGUN, "Bangun layar", NotificationManager.IMPORTANCE_HIGH
-        )
-        saluran.setBypassDnd(true)
-        manager.createNotificationChannel(saluran)
     }
 
     override fun onDestroy() {
@@ -119,27 +111,44 @@ class WaListener : NotificationListenerService() {
         for (p in siap) balas(p)
     }
 
+    @Suppress("DEPRECATION")
+    private fun bangunLayar() {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+            val wl = pm.newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                    PowerManager.ON_AFTER_RELEASE,
+                "WAautoReply:wake"
+            )
+            wl.acquire(10000)
+            catat("Layar dibangunkan")
+        } catch (_: Exception) {
+            catat("Gagal bangunkan layar")
+        }
+    }
+
     private fun balas(p: PesanAntre) {
         val pi = p.buka ?: return
         try {
             KirimService.menungguKirim = true
             if (layarMati) {
-                // Layar mati: bangunkan layar + buka chat lewat full-screen intent
-                val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                val bangun = Notification.Builder(this, SALURAN_BANGUN)
-                    .setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setPriority(Notification.PRIORITY_HIGH)
-                    .setCategory(Notification.CATEGORY_CALL)
-                    .setFullScreenIntent(pi, true)
-                    .setAutoCancel(true)
-                    .build()
-                manager.notify(p.nama.hashCode(), bangun)
-                catat("Layar dibangunkan untuk balas ${p.nama}")
+                // Layar mati: nyalakan layar dulu, baru buka chat
+                bangunLayar()
+                utama.postDelayed({
+                    try {
+                        pi.send(this, 0, null)
+                        simpanChatDibalas(p.nama, p.teks, pi)
+                        catat("Membuka chat ${p.nama} untuk membalas")
+                    } catch (_: Exception) {
+                        catat("Gagal membuka chat ${p.nama}")
+                    }
+                }, 2500)
             } else {
                 pi.send(this, 0, null)
                 catat("Membuka chat ${p.nama} untuk membalas")
+                simpanChatDibalas(p.nama, p.teks, pi)
             }
-            simpanChatDibalas(p.nama, p.teks, pi)
         } catch (_: Exception) {
             catat("Gagal membalas ${p.nama}")
         }
@@ -150,7 +159,6 @@ class WaListener : NotificationListenerService() {
     companion object {
         const val PAKET_WA = "com.whatsapp"
         const val PAKET_WABIZ = "com.whatsapp.w4b"
-        private const val SALURAN_BANGUN = "bangun_layar"
         val LOGS = ArrayList<String>()
         private val MASUK = ArrayList<ChatMasuk>()
         private val DIBALAS = ArrayList<ChatMasuk>()
