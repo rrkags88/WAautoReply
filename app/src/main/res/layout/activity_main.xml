@@ -173,6 +173,28 @@
             android:orientation="vertical" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Chat masuk belum dibalas (tap untuk buka chat)"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/tombolTandasChat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Tandai semua sudah dibalas" />
+
+        <LinearLayout
+            android:id="@+id/daftarChatMasuk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical" />
+
+        <TextView
             android:id="@+id/statusLog"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
