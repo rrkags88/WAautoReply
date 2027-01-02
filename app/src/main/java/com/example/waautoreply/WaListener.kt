@@ -30,6 +30,8 @@ class WaListener : NotificationListenerService() {
     @Volatile
     private var sedangKirim = false
 
+    private var tahanSejak = 0L
+
     private val penerimaLayar = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -110,13 +112,27 @@ class WaListener : NotificationListenerService() {
 
     private fun cobaBalasSemua() {
         if (sedangKirim) return
-        if (KirimService.WA_TERBUKA && !KirimService.olehAplikasi) {
-            catat("WhatsApp sedang terbuka — balasan ditahan")
-            return
-        }
+
         val batas = Prefs.jedaMenit(applicationContext) * 60000L
         val siap = antrian.filter { System.currentTimeMillis() - it.masuk >= batas }
-        if (siap.isEmpty()) return
+        if (siap.isEmpty()) {
+            tahanSejak = 0
+            return
+        }
+
+        // Tahan selama WhatsApp terbuka, maksimal 5 menit
+        if (KirimService.WA_TERBUKA && !KirimService.olehAplikasi) {
+            val sekarang = System.currentTimeMillis()
+            if (tahanSejak == 0L) {
+                tahanSejak = sekarang
+                catat("WhatsApp terbuka — balasan ditahan (maks 5 menit)")
+            }
+            val sudahLimaMenit = sekarang - tahanSejak >= 5 * 60000L
+            if (!sudahLimaMenit) return
+            catat("Batas 5 menit habis — balasan tetap dikirim walau WA terbuka")
+        }
+        tahanSejak = 0
+
         antrian.removeAll(siap)
         sedangKirim = true
         kirimBerurutan(siap, 0)
