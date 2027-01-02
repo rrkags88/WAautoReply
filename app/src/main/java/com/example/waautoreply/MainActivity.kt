@@ -33,6 +33,10 @@ class MainActivity : Activity() {
     // setelah Simpan
     private var daftarTampil = false
 
+    // Menyimpan centang yang sedang diubah supaya tidak hilang
+    // saat daftar dibangun ulang
+    private val stateKotak = HashMap<String, Boolean>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -68,7 +72,9 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         perbaruiStatus()
-        perbaruiDaftarKontak()
+        // Jangan bangun ulang daftar saat tampil — nanti centang
+        // yang belum disimpan hilang
+        if (!daftarTampil) perbaruiDaftarKontak()
         mulaiBerjalan()
     }
 
@@ -152,21 +158,28 @@ class MainActivity : Activity() {
             kotakJedaManual.isChecked
         )
 
-        val nonaktif = HashSet<String>()
-        for (i in 0 until daftarKontak.childCount) {
-            val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
-            if (!kotak.isChecked) nonaktif.add(kotak.text.toString())
+        // Hanya perbarui daftar nonaktif kalau daftar sedang tampil.
+        // Kalau tidak, daftar kosong dan pengaturan lama terhapus.
+        if (daftarTampil) {
+            val nonaktif = HashSet<String>()
+            for (i in 0 until daftarKontak.childCount) {
+                val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
+                if (!kotak.isChecked) nonaktif.add(kotak.text.toString())
+            }
+            Prefs.simpanKontakNonaktif(this, nonaktif)
+            statusLog.text = "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif"
+        } else {
+            statusLog.text = "Tersimpan · jeda $jeda menit"
         }
-        Prefs.simpanKontakNonaktif(this, nonaktif)
 
         // Sembunyikan daftar setelah disimpan
         daftarTampil = false
+        stateKotak.clear()
         perbaruiDaftarKontak()
 
         perbaruiStatus()
         val jedaManual = if (kotakJedaManual.isChecked) " · jeda manual ON" else ""
-        statusLog.text =
-            "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif$jedaManual"
+        if (daftarTampil) statusLog.text += jedaManual
     }
 
     private fun perbaruiDaftarKontak() {
@@ -178,6 +191,12 @@ class MainActivity : Activity() {
         }
 
         daftarKontak.visibility = View.VISIBLE
+
+        // Simpan dulu centang yang sedang diubah
+        for (i in 0 until daftarKontak.childCount) {
+            val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
+            stateKotak[kotak.text.toString()] = kotak.isChecked
+        }
 
         daftarKontak.removeAllViews()
         val namaList = Prefs.daftarKontak(this)
@@ -195,7 +214,9 @@ class MainActivity : Activity() {
         for (nama in namaList) {
             val kotak = CheckBox(this)
             kotak.text = nama
-            kotak.isChecked = !nonaktif.contains(nama)
+            // Pakai centang terakhir yang diubah; kalau belum,
+            // pakai pengaturan tersimpan
+            kotak.isChecked = stateKotak[nama] ?: !nonaktif.contains(nama)
             daftarKontak.addView(kotak)
         }
     }
@@ -214,8 +235,3 @@ class MainActivity : Activity() {
     private fun izinListenerAktif(): Boolean {
         val daftar = Settings.Secure.getString(
             contentResolver, "enabled_notification_listeners"
-        ) ?: return false
-        val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
-        return daftar.contains(nama) || daftar.contains(packageName)
-    }
-}
