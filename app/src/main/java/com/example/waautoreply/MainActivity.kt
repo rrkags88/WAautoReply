@@ -154,6 +154,9 @@ class MainActivity : Activity() {
             return
         }
 
+        // Ini yang hilang kemarin: kembalikan container ke tampil
+        daftarKontak.visibility = View.VISIBLE
+
         daftarKontak.removeAllViews()
         val namaList = Prefs.daftarKontak(this)
         WaListener.catat("Daftar kontak: ${namaList.size} nama · tampil=$daftarTampil")
