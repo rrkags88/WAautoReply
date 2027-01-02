@@ -93,6 +93,49 @@
             android:layout_marginTop="8dp"
             android:text="Jeda manual (aplikasi diam total sampai dilepas)" />
 
+        <CheckBox
+            android:id="@+id/kotakJadwal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Hanya balas di jam tertentu" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mulai jam"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/kotakMulai"
+                android:layout_width="60dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:inputType="number"
+                android:text="8" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:text="s/d jam"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/kotakSelesai"
+                android:layout_width="60dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:inputType="number"
+                android:text="22" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/tombolSimpan"
             android:layout_width="match_parent"
