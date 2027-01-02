@@ -114,25 +114,32 @@ class WaListener : NotificationListenerService() {
     }
 
     private fun balas(pesan: Pesan) {
+        // Kirim otomatis mati = aplikasi tidak membalas sama sekali
+        if (!Prefs.kirimOtomatis(applicationContext)) {
+            catat("Kirim otomatis mati — ${pesan.nama} tidak dibalas")
+            return
+        }
+
         if (Aktivitas.jedaManualAktif()) {
             catat("Jeda manual aktif — balasan ${pesan.nama} dilewati")
             return
         }
 
-        val teks = Prefs.pesan(applicationContext)
-        val otomatis = Prefs.kirimOtomatis(applicationContext) && KirimService.AKTIF
-
-        if (otomatis) {
-            // Jeda 2 menit kalau kamu sedang pakai WhatsApp
-            if (Aktivitas.baruBaru(Aktivitas.BATAS_PAKAI_MS)) {
-                catat("Kamu sedang pakai WhatsApp — balasan ${pesan.nama} dilewati")
-                return
-            }
-            bangunkanLayar(pesan)
+        if (!KirimService.AKTIF) {
+            catat("Layanan akses belum aktif — balasan ${pesan.nama} ditahan")
+            beriTahu("Layanan akses belum aktif", "Aktifkan layanan akses agar bisa membalas ${pesan.nama}")
             return
         }
 
+        // Jeda 2 menit kalau kamu sedang pakai WhatsApp
+        if (Aktivitas.baruBaru(Aktivitas.BATAS_PAKAI_MS)) {
+            catat("Kamu sedang pakai WhatsApp — balasan ${pesan.nama} dilewati")
+            return
+        }
+
+        val teks = Prefs.pesan(applicationContext)
         val nomor = pesan.nomor
+
         if (nomor != null) {
             val intent = Intent(
                 Intent.ACTION_VIEW,
@@ -152,82 +159,6 @@ class WaListener : NotificationListenerService() {
         } catch (_: Exception) {
             catat("Gagal membuka chat ${pesan.nama}")
         }
-    }
-
-    private fun bangunkanLayar(pesan: Pesan) {
-        val id = pesan.sbnKey.hashCode()
-
-        val intent = Intent(this, LayarActivity::class.java)
-            .addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or
-                    FLAG_SHOW_WHEN_LOCKED or
-                    FLAG_TURN_SCREEN_ON or
-                    FLAG_ACQUIRE_CAUSES_WAKEUP
-            )
-            .putExtra("pesan", pesan)
-
-        try {
-            startActivity(intent)
-            catat("Membangun layar langsung untuk ${pesan.nama}")
-        } catch (_: Exception) {
-            catat("Gagal bangun layar langsung, pakai notifikasi")
-        }
-
-        val minta = PendingIntent.getActivity(
-            this, id, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val n = Notification.Builder(this, "wa_ar")
-            .setSmallIcon(android.R.drawable.ic_dialog_email)
-            .setContentTitle("WAautoReply")
-            .setContentText("Membalas ${pesan.nama}")
-            .setPriority(Notification.PRIORITY_HIGH)
-            .setCategory(Notification.CATEGORY_CALL)
-            .setFullScreenIntent(minta, true)
-            .setAutoCancel(true)
-            .build()
-
-        getSystemService(NotificationManager::class.java).notify(id, n)
-
-        utama.postDelayed({
-            getSystemService(NotificationManager::class.java).cancel(id)
-            if (!LayarActivity.SUDAH_JALAN) {
-                catat("Layar tidak dibangunkan, coba cara langsung")
-                bukaLangsung(pesan)
-            }
-            LayarActivity.SUDAH_JALAN = false
-        }, 10_000)
-    }
-
-    private fun bukaLangsung(pesan: Pesan) {
-        KirimService.TARGET = pesan
-        try {
-            pesan.buka?.send(applicationContext, 0, null)
-            catat("Membuka chat ${pesan.nama} untuk kirim otomatis")
-        } catch (_: Exception) {
-            catat("Gagal membuka chat ${pesan.nama}")
-            KirimService.TARGET = null
-        }
-    }
-
-    private fun cariNomor(teks: String): String? {
-        val m = Regex("(?:\\+|62|0)[0-9]{9,15}").find(teks) ?: return null
-        return m.value.filter { it.isDigit() }
-    }
-
-    private fun iniGrup(nama: String, extras: Bundle): Boolean {
-        val daftar = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return false
-        if (daftar.isEmpty()) return false
-        val item = daftar[0] ?: return false
-        val namaOrang = try {
-            item.javaClass.getMethod("getName").invoke(item)?.toString()?.trim()
-        } catch (_: Exception) {
-            null
-        } ?: return false
-
-        return namaOrang.isNotBlank() && !namaOrang.equals(nama, ignoreCase = true)
     }
 
     private fun salin(teks: String) {
@@ -254,11 +185,6 @@ class WaListener : NotificationListenerService() {
         private const val TAG = "WAautoReply"
         private const val PAKET_WA = "com.whatsapp"
         private const val PAKET_WABIZ = "com.whatsapp.w4b"
-
-        // Nilai sama dengan konstanta resmi API 27+ (compileSdk proyek < 27)
-        private const val FLAG_SHOW_WHEN_LOCKED = -2147483648
-        private const val FLAG_TURN_SCREEN_ON = 0x08000000
-        private const val FLAG_ACQUIRE_CAUSES_WAKEUP = 0x10000000
 
         val LOGS = mutableListOf<String>()
 
