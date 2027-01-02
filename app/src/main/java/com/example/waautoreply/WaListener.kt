@@ -27,6 +27,9 @@ class WaListener : NotificationListenerService() {
     @Volatile
     private var layarMati = false
 
+    @Volatile
+    private var sedangKirim = false
+
     private val penerimaLayar = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -104,11 +107,22 @@ class WaListener : NotificationListenerService() {
     }
 
     private fun cobaBalasSemua() {
+        if (sedangKirim) return
         val batas = Prefs.jedaMenit(applicationContext) * 60000L
         val siap = antrian.filter { System.currentTimeMillis() - it.masuk >= batas }
         if (siap.isEmpty()) return
         antrian.removeAll(siap)
-        for (p in siap) balas(p)
+        sedangKirim = true
+        kirimBerurutan(siap, 0)
+    }
+
+    private fun kirimBerurutan(daftar: List<PesanAntre>, indeks: Int) {
+        if (indeks >= daftar.size) {
+            sedangKirim = false
+            return
+        }
+        balas(daftar[indeks])
+        utama.postDelayed({ kirimBerurutan(daftar, indeks + 1) }, 1000)
     }
 
     @Suppress("DEPRECATION")
@@ -133,7 +147,6 @@ class WaListener : NotificationListenerService() {
         try {
             KirimService.menungguKirim = true
             if (layarMati) {
-                // Layar mati: nyalakan layar dulu, baru buka chat
                 bangunLayar()
                 utama.postDelayed({
                     try {
