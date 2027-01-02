@@ -26,14 +26,17 @@ jobs:
           mkdir -p ~/.android
           cp debug.keystore ~/.android/debug.keystore
 
-      - name: Cek keystore valid
-        run: keytool -list -keystore debug.keystore -storepass android -alias androiddebugkey
-
       - name: Build
         run: gradle assembleDebug
 
+      - name: Print tanda tangan APK
+        run: |
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | head -1)
+          $APKSIGNER verify --print-certs app/build/outputs/apk/debug/*.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
+        name: WAautoReply-build-${{ github.run_number }}
         with:
-          name: WAautoReply-debug
+          name: WAautoReply-build-${{ github.run_number }}
           path: app/build/outputs/apk/debug/*.apk
