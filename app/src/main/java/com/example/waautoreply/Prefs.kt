@@ -4,52 +4,53 @@ import android.content.Context
 
 object Prefs {
 
-    private const val NAMA = "waautoreply"
-
+    private const val NAMA_FILE = "pengaturan"
     private const val KUNCI_JEDA = "jeda_menit"
-    private const val KUNCI_PESAN = "pesan_balasan"
+    private const val KUNCI_PESAN = "isi_pesan"
     private const val KUNCI_OTOMATIS = "kirim_otomatis"
-
-    // Dua kunci TERPISAH: daftar kenal vs daftar nonaktif
-    private const val KUNCI_KONTAK = "kontak_dikenal"
+    private const val KUNCI_KONTAK = "daftar_kontak"
     private const val KUNCI_NONAKTIF = "kontak_nonaktif"
 
-    private fun p(ctx: Context) =
-        ctx.getSharedPreferences(NAMA, Context.MODE_PRIVATE)
+    // Isi balasan bawaan — langsung terisi di aplikasi, tetap bisa diedit
+    private const val PESAN_BAWAAN =
+        "Saat ini saya sedang tidak bisa membalas. Nanti saya balas."
 
-    fun jedaMenit(ctx: Context): Int = p(ctx).getInt(KUNCI_JEDA, 5)
+    private fun getFile(ctx: Context) =
+        ctx.getSharedPreferences(NAMA_FILE, Context.MODE_PRIVATE)
 
-    fun pesan(ctx: Context): String = p(ctx).getString(KUNCI_PESAN, "") ?: ""
+    fun jedaMenit(ctx: Context): Int =
+        getFile(ctx).getInt(KUNCI_JEDA, 5)
 
-    fun kirimOtomatis(ctx: Context): Boolean = p(ctx).getBoolean(KUNCI_OTOMATIS, false)
+    fun pesan(ctx: Context): String =
+        getFile(ctx).getString(KUNCI_PESAN, PESAN_BAWAAN) ?: PESAN_BAWAAN
+
+    fun kirimOtomatis(ctx: Context): Boolean =
+        getFile(ctx).getBoolean(KUNCI_OTOMATIS, false)
 
     fun simpan(ctx: Context, jeda: Int, pesan: String, otomatis: Boolean) {
-        p(ctx).edit()
+        getFile(ctx).edit()
             .putInt(KUNCI_JEDA, jeda)
             .putString(KUNCI_PESAN, pesan)
             .putBoolean(KUNCI_OTOMATIS, otomatis)
             .apply()
     }
 
-    // Tambah satu nama ke daftar kenal (dipakai notifikasi & scan)
     fun kenalKontak(ctx: Context, nama: String) {
-        val lama = HashSet(p(ctx).getStringSet(KUNCI_KONTAK, emptySet()) ?: emptySet())
-        lama.add(nama)
-        p(ctx).edit().putStringSet(KUNCI_KONTAK, lama).apply()
+        val lama = getFile(ctx).getStringSet(KUNCI_KONTAK, HashSet()) ?: HashSet()
+        if (lama.contains(nama)) return
+        val baru = HashSet(lama)
+        baru.add(nama)
+        getFile(ctx).edit().putStringSet(KUNCI_KONTAK, baru).apply()
     }
 
-    // Semua nama yang dikenal, urut alfabet
     fun daftarKontak(ctx: Context): List<String> =
-        (p(ctx).getStringSet(KUNCI_KONTAK, emptySet()) ?: emptySet()).sorted()
+        (getFile(ctx).getStringSet(KUNCI_KONTAK, HashSet()) ?: HashSet()).sorted()
 
-    // Nama yang auto-reply-nya DIMATIKAN
     fun kontakNonaktif(ctx: Context): Set<String> =
-        p(ctx).getStringSet(KUNCI_NONAKTIF, emptySet()) ?: emptySet()
+        getFile(ctx).getStringSet(KUNCI_NONAKTIF, HashSet()) ?: HashSet()
 
-    // Simpan daftar nonaktif — HANYA menulis KUNCI_NONAKTIF,
-    // tidak pernah menyentuh KUNCI_KONTAK
     fun simpanKontakNonaktif(ctx: Context, nama: Set<String>) {
-        p(ctx).edit().putStringSet(KUNCI_NONAKTIF, HashSet(nama)).apply()
+        getFile(ctx).edit().putStringSet(KUNCI_NONAKTIF, HashSet(nama)).apply()
     }
 
     fun dinonaktifkan(ctx: Context, nama: String): Boolean =
