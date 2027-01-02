@@ -35,6 +35,9 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // Teks syarat & donasi berjalan (marquee)
+        findViewById<TextView>(R.id.teksBerjalan).isSelected = true
+
         statusIzin = findViewById(R.id.statusIzin)
         statusAkses = findViewById(R.id.statusAkses)
         statusLog = findViewById(R.id.statusLog)
