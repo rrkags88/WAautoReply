@@ -80,11 +80,12 @@ class WaListener : NotificationListenerService() {
     private fun balas(p: PesanAntre) {
         val pi = p.buka ?: return
         try {
+            KirimService.menungguKirim = true
             pi.send(this, 0, null)
             simpanChatDibalas(p.nama, p.teks, pi)
-            catat("Balasan dikirim ke ${p.nama}")
+            catat("Membuka chat ${p.nama} untuk membalas")
         } catch (_: Exception) {
-            catat("Gagal membalas ${p.nama}")
+            catat("Gagal membuka chat ${p.nama}")
         }
     }
 
