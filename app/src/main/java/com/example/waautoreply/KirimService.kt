@@ -27,6 +27,19 @@ class KirimService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+
+        // Lacak apakah WhatsApp sedang terbuka di layar
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            if (event.packageName == PAKET_WA || event.packageName == PAKET_WABIZ) {
+                WA_TERBUKA = true
+            } else if (WA_TERBUKA) {
+                WA_TERBUKA = false
+                olehAplikasi = false
+                WaListener.catat("WhatsApp ditutup — balasan tertahan dilanjutkan")
+                WaListener.pemicu?.invoke()
+            }
+        }
+
         if (!menungguKirim) return
         if (event.packageName != PAKET_WA && event.packageName != PAKET_WABIZ) return
 
@@ -92,6 +105,11 @@ class KirimService : AccessibilityService() {
                     sudahDicoba = false
                 }, 5000)
                 WaListener.catat("Balasan terkirim otomatis ✓")
+                // Kalau chat dibuka oleh aplikasi (bukan olehmu), kembali ke layar utama
+                if (olehAplikasi) {
+                    olehAplikasi = false
+                    performGlobalAction(GLOBAL_ACTION_HOME)
+                }
             } else {
                 gagal("Klik tombol kirim gagal")
             }
@@ -127,6 +145,10 @@ class KirimService : AccessibilityService() {
         WaListener.catat("Kirim otomatis gagal: $sebab — kirim manual")
         menungguKirim = false
         sudahDicoba = false
+        if (olehAplikasi) {
+            olehAplikasi = false
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
     }
 
     override fun onInterrupt() {}
@@ -140,5 +162,11 @@ class KirimService : AccessibilityService() {
 
         @Volatile
         var menungguKirim = false
+
+        @Volatile
+        var WA_TERBUKA = false
+
+        @Volatile
+        var olehAplikasi = false
     }
 }
