@@ -11,9 +11,23 @@
         android:padding="20dp">
 
         <TextView
+            android:id="@+id/teksBerjalan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:singleLine="true"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:text="Syarat penggunaan: aplikasi ini membantu membalas pesan WhatsApp secara otomatis — Anda bertanggung jawab penuh atas isi balasan.Patikan semua terceklis dan Kunci Hp Off Gunakan secara bijak dan sesuai ketentuan WhatsApp. Donasi: DANA 082331602169"
+            android:textColor="#1B5E20"
+            android:textSize="13sp" />
+
+        <TextView
             android:id="@+id/statusIzin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
             android:text="Izin notifikasi: belum aktif"
             android:textSize="15sp" />
 
