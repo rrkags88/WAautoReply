@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var kotakOtomatis: CheckBox
     private lateinit var daftarKontak: LinearLayout
     private lateinit var keteranganKontak: TextView
+    private lateinit var teksBerjalan: TextView
 
     // Daftar kontak hanya tampil setelah Scan, dan disembunyikan lagi
     // setelah Simpan
@@ -35,8 +36,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // Teks syarat & donasi berjalan (marquee)
-        findViewById<TextView>(R.id.teksBerjalan).isSelected = true
+        teksBerjalan = findViewById(R.id.teksBerjalan)
+
+        // Teks berjalan: mulai dari awal, lalu ulang terus dari awal lagi
+        teksBerjalan.post { mulaiBerjalan() }
 
         statusIzin = findViewById(R.id.statusIzin)
         statusAkses = findViewById(R.id.statusAkses)
@@ -63,6 +66,13 @@ class MainActivity : Activity() {
         super.onResume()
         perbaruiStatus()
         perbaruiDaftarKontak()
+        // Mulai ulang dari awal saat aplikasi dibuka lagi
+        mulaiBerjalan()
+    }
+
+    private fun mulaiBerjalan() {
+        teksBerjalan.isSelected = false
+        teksBerjalan.post { teksBerjalan.isSelected = true }
     }
 
     private fun mintaIzinNotifikasi() {
