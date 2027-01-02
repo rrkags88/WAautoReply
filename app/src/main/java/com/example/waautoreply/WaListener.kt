@@ -17,6 +17,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -46,6 +47,7 @@ class WaListener : NotificationListenerService() {
 
     override fun onCreate() {
         super.onCreate()
+        ctxApp = applicationContext
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel("wa_ar", "WAautoReply", NotificationManager.IMPORTANCE_DEFAULT)
         )
@@ -88,6 +90,11 @@ class WaListener : NotificationListenerService() {
 
         if (Prefs.dinonaktifkan(this, nama)) {
             catat("$nama dinonaktifkan — tidak dibalas")
+            return
+        }
+
+        if (Prefs.jadwalAktif(this) && !Prefs.dalamJamAktif(this)) {
+            catat("Di luar jam aktif — pesan $nama tidak dibalas")
             return
         }
 
@@ -147,6 +154,12 @@ class WaListener : NotificationListenerService() {
         if (!KirimService.AKTIF) {
             catat("Layanan akses belum aktif — balasan ${pesan.nama} ditahan")
             beriTahu("Layanan akses belum aktif", "Aktifkan layanan akses agar bisa membalas ${pesan.nama}")
+            return
+        }
+
+        // Di luar jam aktif = tidak membalas
+        if (Prefs.jadwalAktif(applicationContext) && !Prefs.dalamJamAktif(applicationContext)) {
+            catat("Di luar jam aktif — balasan ${pesan.nama} ditahan")
             return
         }
 
@@ -229,6 +242,9 @@ class WaListener : NotificationListenerService() {
         private const val PAKET_WA = "com.whatsapp"
         private const val PAKET_WABIZ = "com.whatsapp.w4b"
 
+        @Volatile
+        private var ctxApp: Context? = null
+
         val LOGS = mutableListOf<String>()
 
         fun catat(teks: String) {
@@ -236,6 +252,20 @@ class WaListener : NotificationListenerService() {
             Log.d(TAG, teks)
             LOGS.add(0, "$jam · $teks")
             if (LOGS.size > 20) LOGS.removeAt(LOGS.size - 1)
+
+            // Simpan ke file supaya riwayat tidak hilang
+            try {
+                val ctx = ctxApp ?: return
+                ctx.openFileOutput("log_balasan.txt", Context.MODE_APPEND).use {
+                    it.write("$jam · $teks\n".toByteArray())
+                }
+                val semua = ctx.openFileInput("log_balasan.txt").bufferedReader().readLines()
+                if (semua.size > 300) {
+                    ctx.openFileOutput("log_balasan.txt", Context.MODE_PRIVATE).use {
+                        it.write(semua.takeLast(300).joinToString("\n").toByteArray())
+                    }
+                }
+            } catch (_: Exception) {}
         }
     }
 }
