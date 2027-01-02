@@ -3,10 +3,12 @@ package com.example.waautoreply
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -23,6 +25,18 @@ class WaListener : NotificationListenerService() {
     private val utama = Handler(Looper.getMainLooper())
     private val antrian = ArrayList<Pesan>()
 
+    @Volatile
+    private var layarMati = false
+
+    private val penerimaLayar = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                Intent.ACTION_SCREEN_OFF -> layarMati = true
+                Intent.ACTION_SCREEN_ON -> layarMati = false
+            }
+        }
+    }
+
     private val pengecek = object : Runnable {
         override fun run() {
             periksaJatuhTempo()
@@ -35,6 +49,11 @@ class WaListener : NotificationListenerService() {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel("wa_ar", "WAautoReply", NotificationManager.IMPORTANCE_DEFAULT)
         )
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+        }
+        registerReceiver(penerimaLayar, filter)
     }
 
     override fun onListenerConnected() {
@@ -125,44 +144,40 @@ class WaListener : NotificationListenerService() {
             return
         }
 
-        // Per orang: yang sudah dibalas tidak dibalas lagi
-        if (sudahDibalas.contains(pesan.nama)) {
-            catat("${pesan.nama} sudah dibalas — pesan berikutnya dilewati")
-            return
-        }
-
         if (!KirimService.AKTIF) {
             catat("Layanan akses belum aktif — balasan ${pesan.nama} ditahan")
             beriTahu("Layanan akses belum aktif", "Aktifkan layanan akses agar bisa membalas ${pesan.nama}")
             return
         }
 
-        // Diam selama jeda menit yang dipilih kalau kamu sedang pakai WhatsApp
-        val batasPakai = Prefs.jedaMenit(applicationContext) * 60_000L
-        if (Aktivitas.baruBaru(batasPakai)) {
-            catat("Kamu pakai WhatsApp < ${Prefs.jedaMenit(applicationContext)} menit lalu — balasan ${pesan.nama} ditahan")
-            return
+        // Diam selama jeda menit kalau kamu sedang pakai WhatsApp.
+        // Dilewati kalau layar mati/terkunci — autochat tetap jalan.
+        if (!layarMati) {
+            val batasPakai = Prefs.jedaMenit(applicationContext) * 60_000L
+            if (Aktivitas.baruBaru(batasPakai)) {
+                catat("Kamu pakai WhatsApp < ${Prefs.jedaMenit(applicationContext)} menit lalu — balasan ${pesan.nama} ditahan")
+                return
+            }
         }
 
         val teks = Prefs.pesan(applicationContext)
         val nomor = pesan.nomor
 
         if (nomor != null) {
+            KirimService.menungguKirim = true
             val intent = Intent(
                 Intent.ACTION_VIEW,
                 Uri.parse("https://wa.me/$nomor?text=${Uri.encode(teks)}")
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
-            sudahDibalas.add(pesan.nama)
-            catat("Balasan siap ke ${pesan.nama}")
-            beriTahu("Balasan siap", "Chat ${pesan.nama} terbuka. Tekan kirim.")
+            catat("Balasan disiapkan ke ${pesan.nama}")
+            beriTahu("Balasan disiapkan", "Chat ${pesan.nama} terbuka. Kirim otomatis mencoba menekan tombol kirim.")
             return
         }
 
         salin(teks)
         try {
             pesan.buka?.send(applicationContext, 0, null)
-            sudahDibalas.add(pesan.nama)
             catat("Chat ${pesan.nama} dibuka, balasan disalin")
             beriTahu("Balasan disalin", "Chat ${pesan.nama} terbuka. Tempel lalu kirim.")
         } catch (_: Exception) {
@@ -205,6 +220,7 @@ class WaListener : NotificationListenerService() {
 
     override fun onDestroy() {
         utama.removeCallbacks(pengecek)
+        try { unregisterReceiver(penerimaLayar) } catch (_: Exception) {}
         super.onDestroy()
     }
 
@@ -214,13 +230,6 @@ class WaListener : NotificationListenerService() {
         private const val PAKET_WABIZ = "com.whatsapp.w4b"
 
         val LOGS = mutableListOf<String>()
-
-        // Nama yang sudah dibalas — direset saat aplikasi dibuka lagi
-        val sudahDibalas = HashSet<String>()
-
-        fun resetSudahDibalas() {
-            sudahDibalas.clear()
-        }
 
         fun catat(teks: String) {
             val jam = SimpleDateFormat("HH:mm", Locale.US).format(Date())
