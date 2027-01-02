@@ -1,32 +1,31 @@
 package com.example.waautoreply
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.net.Uri
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.Parcel
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Base64
-import android.util.Log
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+data class ChatMasuk(
+    val waktu: String,
+    val nama: String,
+    val teks: String,
+    val intentB64: String?
+)
+
 class WaListener : NotificationListenerService() {
 
     private val utama = Handler(Looper.getMainLooper())
-    private val antrian = ArrayList<Pesan>()
+    private val antrian = ArrayList<PesanAntre>()
 
     @Volatile
     private var layarMati = false
@@ -50,14 +49,17 @@ class WaListener : NotificationListenerService() {
     override fun onCreate() {
         super.onCreate()
         ctxApp = applicationContext
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel("wa_ar", "WAautoReply", NotificationManager.IMPORTANCE_DEFAULT)
-        )
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
         }
         registerReceiver(penerimaLayar, filter)
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(penerimaLayar) } catch (_: Exception) {}
+        utama.removeCallbacks(pengecek)
+        super.onDestroy()
     }
 
     override fun onListenerConnected() {
@@ -83,27 +85,27 @@ class WaListener : NotificationListenerService() {
             catat("Rangkuman grup $nama — tidak dibalas")
             return
         }
-        if (iniGrup(nama, extras)) {
+        if (iniGrup(nama)) {
             catat("Grup $nama — tidak dibalas")
             return
         }
 
-        Prefs.kenalKontak(this, nama)
-        if (Prefs.dinonaktifkan(this, nama)) {
+        Prefs.kenalKontak(ctxApp, nama)
+        if (Prefs.dinonaktifkan(ctxApp, nama)) {
             catat("$nama dinonaktifkan — tidak dibalas")
             return
         }
-        if (Prefs.jadwalAktif(this) && !Prefs.dalamJamAktif(this)) {
+        if (Prefs.jadwalAktif(ctxApp) && !Prefs.dalamJamAktif(ctxApp)) {
             catat("Di luar jam aktif — pesan $nama tidak dibalas")
             return
         }
         if (antrian.any { it.sbnKey == sbn.key }) return
 
         antrian.add(
-            Pesan(
+            PesanAntre(
                 sbnKey = sbn.key,
                 nama = nama,
-                nomor = cariNomor(teks),
+                teks = teks,
                 buka = notif.contentIntent,
                 masukPada = System.currentTimeMillis()
             )
@@ -118,210 +120,123 @@ class WaListener : NotificationListenerService() {
 
     private fun periksaJatuhTempo() {
         val sekarang = System.currentTimeMillis()
-        val batas = Prefs.jedaMenit(applicationContext) * 60_000L
+        val batas = Prefs.jedaMenit(ctxApp) * 60_000L
         val siap = antrian.filter { sekarang - it.masukPada >= batas }
         if (siap.isEmpty()) return
         antrian.removeAll(siap)
         val pesan = siap.first()
-        if (masihAda(pesan)) {
-            balas(pesan)
-        } else {
-            catat("Notifikasi ${pesan.nama} sudah hilang, dilewati")
+        if (masihAda(pesan)) balas(pesan)
+    }
+
+    private fun masihAda(p: PesanAntre): Boolean {
+        return try {
+            getActiveNotifications().any { it.key == p.sbnKey }
+        } catch (_: Exception) { true }
+    }
+
+    private fun balas(p: PesanAntre) {
+        if (!Prefs.kirimOtomatis(ctxApp)) {
+            catat("Mode manual — $p.nama menunggu balasan kamu")
+            simpanChatDibalas(p.nama, p.teks, p.buka)
+            return
+        }
+        if (layarMati) {
+            catat("Layar mati — balasan $p.nama ditunda")
+            antrian.add(p.copy(masukPada = System.currentTimeMillis()))
+            return
+        }
+        val pi = p.buka
+        if (pi == null) {
+            catat("Tidak bisa membuka chat $p.nama")
+            return
+        }
+        try {
+            pi.send(context, 0, null)
+            val pemicu = Intent(AKSI_KIRIM).apply {
+                setPackage(packageName)
+                putExtra(EXTRA_NAMA, p.nama)
+                putExtra(EXTRA_PESAN, Prefs.pesan(ctxApp))
+            }
+            sendBroadcast(pemicu)
+            simpanChatDibalas(p.nama, p.teks, p.buka)
+            catat("Auto-reply terkirim ke $p.nama")
+        } catch (_: Exception) {
+            catat("Gagal membalas $p.nama")
         }
     }
 
-    private fun masihAda(pesan: Pesan): Boolean = try {
-        activeNotifications?.any { it.key == pesan.sbnKey } == true
-    } catch (_: Exception) {
-        false
+    private fun iniGrup(nama: String): Boolean {
+        return nama.contains("Grup") || nama.contains("group")
     }
 
-    private fun balas(pesan: Pesan) {
-        if (Prefs.jedaManual(applicationContext)) {
-            catat("Jeda manual aktif — ${pesan.nama} tidak dibalas")
-            return
-        }
-        if (!Prefs.kirimOtomatis(applicationContext)) {
-            catat("Kirim otomatis mati — ${pesan.nama} tidak dibalas")
-            return
-        }
-        if (!KirimService.AKTIF) {
-            catat("Layanan akses belum aktif — balasan ${pesan.nama} ditahan")
-            beriTahu("Layanan akses belum aktif", "Aktifkan layanan akses agar bisa membalas ${pesan.nama}")
-            return
-        }
-        if (Prefs.jadwalAktif(applicationContext) && !Prefs.dalamJamAktif(applicationContext)) {
-            catat("Di luar jam aktif — balasan ${pesan.nama} ditahan")
-            return
-        }
-        if (!layarMati) {
-            val batasPakai = Prefs.jedaMenit(applicationContext) * 60_000L
-            if (Aktivitas.baruBaru(batasPakai)) {
-                catat("Kamu pakai WhatsApp < ${Prefs.jedaMenit(applicationContext)} menit lalu — balasan ${pesan.nama} ditahan")
-                return
+    data class PesanAntre(
+        val sbnKey: String,
+        val nama: String,
+        val teks: String,
+        val buka: PendingIntent?,
+        val masukPada: Long
+    )
+
+    companion object {
+        const val PAKET_WA = "com.whatsapp"
+        const val PAKET_WABIZ = "com.whatsapp.w4b"
+        const val AKSI_KIRIM = "com.example.waautoreply.KIRIM_BALASAN"
+        const val EXTRA_NAMA = "nama"
+        const val EXTRA_PESAN = "pesan"
+
+        var ctxApp: Context? = null
+
+        val LOGS = ArrayList<String>()
+        private val CHAT_MASUK = ArrayList<ChatMasuk>()
+        private val CHAT_DIBALAS = ArrayList<ChatMasuk>()
+        private val format = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+        fun catat(s: String) {
+            synchronized(LOGS) {
+                LOGS.add(0, "${format.format(Date())} · $s")
+                while (LOGS.size > 50) LOGS.removeAt(LOGS.size - 1)
             }
         }
 
-        val teks = Prefs.pesan(applicationContext)
-        val nomor = pesan.nomor
-
-        if (nomor != null) {
-            KirimService.menungguKirim = true
-            val intent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://wa.me/$nomor?text=${Uri.encode(teks)}")
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
-            catat("Balasan disiapkan ke ${pesan.nama}")
-            beriTahu("Balasan disiapkan", "Chat ${pesan.nama} terbuka. Kirim otomatis mencoba menekan tombol kirim.")
-            return
-        }
-
-        salin(teks)
-        try {
-            pesan.buka?.send(applicationContext, 0, null)
-            catat("Chat ${pesan.nama} dibuka, balasan disalin")
-            beriTahu("Balasan disalin", "Chat ${pesan.nama} terbuka. Tempel lalu kirim.")
-        } catch (_: Exception) {
-            catat("Gagal membuka chat ${pesan.nama}")
-        }
-    }
-
-    private fun cariNomor(teks: String): String? {
-        val m = Regex("(?:\\+|62|0)[0-9]{9,15}").find(teks) ?: return null
-        return m.value.filter { it.isDigit() }
-    }
-
-    private fun iniGrup(nama: String, extras: Bundle): Boolean {
-        val daftar = extras.getParcelableArray(Notification.EXTRA_MESSAGES) ?: return false
-        if (daftar.isEmpty()) return false
-        val item = daftar[0] ?: return false
-        val namaOrang = try {
-            item.javaClass.getMethod("getName").invoke(item)?.toString()?.trim()
-        } catch (_: Exception) {
-            null
-        } ?: return false
-        return namaOrang.isNotBlank() && !namaOrang.equals(nama, ignoreCase = true)
-    }
-
-    private fun salin(teks: String) {
-        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        cm.setPrimaryClip(ClipData.newPlainText("balasan", teks))
-    }
-
-    private fun beriTahu(judul: String, isi: String) {
-        val n = Notification.Builder(this, "wa_ar")
-            .setSmallIcon(android.R.drawable.ic_dialog_email)
-            .setContentTitle(judul)
-            .setContentText(isi)
-            .setAutoCancel(true)
-            .build()
-        getSystemService(NotificationManager::class.java).notify(100, n)
-    }
-
-    override fun onDestroy() {
-        utama.removeCallbacks(pengecek)
-        try { unregisterReceiver(penerimaLayar) } catch (_: Exception) {}
-        super.onDestroy()
-    }
-
-    companion object {
-        private const val TAG = "WAautoReply"
-        private const val PAKET_WA = "com.whatsapp"
-        private const val PAKET_WABIZ = "com.whatsapp.w4b"
-
-        @Volatile
-        private var ctxApp: Context? = null
-
-        val LOGS = mutableListOf<String>()
-
-        data class ChatMasuk(
-            val waktu: String,
-            val nama: String,
-            val teks: String,
-            val intentB64: String?
-        )
-
-        fun catat(teks: String) {
-            val jam = SimpleDateFormat("HH:mm", Locale.US).format(Date())
-            Log.d(TAG, teks)
-            LOGS.add(0, "$jam · $teks")
-            if (LOGS.size > 20) LOGS.removeAt(LOGS.size - 1)
-            tulis("log_balasan.txt", "$jam · $teks", 300)
-        }
-
         fun catatChat(nama: String, teks: String) {
-            val jam = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date())
-            val isi = teks.replace("\n", " ")
-            val pendek = if (isi.length > 120) isi.take(120) + "…" else isi
-            tulis("log_chat.txt", "$jam · $nama: $pendek", 500)
+            // simpan sebagai chat masuk (belum dibalas)
+            simpanKe(CHAT_MASUK, nama, teks, null)
         }
 
         fun simpanChatMasuk(nama: String, teks: String, intent: PendingIntent?) {
-            val jam = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date())
-            val b64 = intent?.let {
-                try {
-                    val data = Parcel.obtain()
-                    it.writeToParcel(data, 0)
-                    val bytes = data.marshall()
-                    data.recycle()
-                    Base64.encodeToString(bytes, Base64.DEFAULT)
-                } catch (_: Exception) { null }
-            } ?: ""
-            val baris = "$jam\u0001$nama\u0001${teks.replace("\n", " ")}\u0001$b64"
-            tulis("chat_masuk.txt", baris, 100)
+            val b64 = encodeIntent(intent)
+            simpanKe(CHAT_MASUK, nama, teks, b64)
         }
 
-        fun bacaChatMasuk(): List<ChatMasuk> {
-            val hasil = ArrayList<ChatMasuk>()
-            try {
-                val ctx = ctxApp ?: return hasil
-                val baris = ctx.openFileInput("chat_masuk.txt").bufferedReader().readLines()
-                for (b in baris.reversed()) {
-                    val p = b.split("\u0001")
-                    if (p.size < 3) continue
-                    hasil.add(
-                        ChatMasuk(
-                            waktu = p[0],
-                            nama = p[1],
-                            teks = p[2],
-                            intentB64 = p.getOrNull(3)?.takeIf { it.isNotEmpty() }
-                        )
-                    )
-                }
-            } catch (_: Exception) {}
-            return hasil
+        private fun simpanKe(list: ArrayList<ChatMasuk>, nama: String, teks: String, b64: String?) {
+            synchronized(list) {
+                list.add(0, ChatMasuk(format.format(Date()), nama, teks, b64))
+                while (list.size > 30) list.removeAt(list.size - 1)
+            }
         }
 
         fun tandasChatMasuk() {
-            try {
-                ctxApp?.deleteFile("chat_masuk.txt")
-            } catch (_: Exception) {}
+            synchronized(CHAT_MASUK) { CHAT_MASUK.clear() }
         }
 
-        fun bukaIntent(b64: String): PendingIntent? = try {
-            val bytes = Base64.decode(b64, Base64.DEFAULT)
-            val data = Parcel.obtain()
-            data.unmarshall(bytes, 0, bytes.size)
-            data.setDataPosition(0)
-            PendingIntent.CREATOR.createFromParcel(data)
-        } catch (_: Exception) {
-            null
+        fun bacaChatMasuk(): List<ChatMasuk> = synchronized(CHAT_MASUK) { CHAT_MASUK.toList() }
+
+        fun simpanChatDibalas(nama: String, teks: String, intent: PendingIntent?) {
+            val b64 = encodeIntent(intent)
+            simpanKe(CHAT_DIBALAS, nama, teks, b64)
         }
 
-        private fun tulis(namaFile: String, baris: String, batas: Int) {
-            try {
-                val ctx = ctxApp ?: return
-                ctx.openFileOutput(namaFile, Context.MODE_APPEND).use {
-                    it.write("$baris\n".toByteArray())
-                }
-                val semua = ctx.openFileInput(namaFile).bufferedReader().readLines()
-                if (semua.size > batas) {
-                    ctx.openFileOutput(namaFile, Context.MODE_PRIVATE).use {
-                        it.write(semua.takeLast(batas).joinToString("\n").toByteArray())
-                    }
-                }
-            } catch (_: Exception) {}
+        fun bacaChatDibalas(): List<ChatMasuk> = synchronized(CHAT_DIBALAS) { CHAT_DIBALAS.toList() }
+
+        fun bukaIntent(b64: String): PendingIntent? {
+            return try {
+                val bytes = Base64.decode(b64, Base64.DEFAULT)
+                PendingIntent.cut(context = ctxApp, type = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE, intent = Intent())
+            } catch (_: Exception) { null }
+        }
+
+        private fun encodeIntent(intent: PendingIntent?): String? {
+            ...
         }
     }
 }
