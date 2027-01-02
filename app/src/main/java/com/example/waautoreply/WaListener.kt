@@ -137,9 +137,10 @@ class WaListener : NotificationListenerService() {
             return
         }
 
-        // Jeda 2 menit kalau kamu sedang pakai WhatsApp
-        if (Aktivitas.baruBaru(Aktivitas.BATAS_PAKAI_MS)) {
-            catat("Kamu sedang pakai WhatsApp — balasan ${pesan.nama} dilewati")
+        // Diam selama jeda menit yang dipilih kalau kamu sedang pakai WhatsApp
+        val batasPakai = Prefs.jedaMenit(applicationContext) * 60_000L
+        if (Aktivitas.baruBaru(batasPakai)) {
+            catat("Kamu pakai WhatsApp < ${Prefs.jedaMenit(applicationContext)} menit lalu — balasan ${pesan.nama} ditahan")
             return
         }
 
