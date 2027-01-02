@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">WAautoReply</string>
     <string name="akses_deskripsi">Membuka chat WhatsApp dan mengirim balasan otomatis</string>
+    <string name="deskripsiAkses">Membuka chat WhatsApp dan mengirim balasan otomatis</string>
 </resources>
