@@ -11,11 +11,45 @@
         android:orientation="vertical"
         android:padding="16dp">
 
+        <!-- KARTU DONASI (PALING ATAS) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="💚 DUKUNG APLIKASI INI"
+                android:textColor="#22C55E"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Aplikasi ini gratis dan tanpa iklan. Donasi Ke Dana 082331602169 biar pengembang lebih berkembang,Terimakasih."
+                android:textColor="#E2E8F0"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Donasi: (ganti dengan nomor/e-wallet kamu)"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <!-- HALAMAN IZIN -->
         <LinearLayout
             android:id="@+id/halamanIzin"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
             android:background="@drawable/card"
             android:orientation="vertical"
             android:padding="20dp">
@@ -74,19 +108,8 @@
             android:visibility="gone">
 
             <TextView
-                android:id="@+id/statusLog"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/card"
-                android:padding="14dp"
-                android:text="Belum ada aktivitas."
-                android:textColor="#94A3B8"
-                android:textSize="13sp" />
-
-            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
                 android:text="PENGATURAN BALASAN"
                 android:textColor="#22C55E"
                 android:textSize="13sp"
@@ -234,6 +257,7 @@
                     android:text="Scan Kontak HP"
                     android:textColor="#04210F"
                     android:textStyle="bold" />
+
                 <TextView
                     android:id="@+id/keteranganKontak"
                     android:layout_width="match_parent"
@@ -283,6 +307,27 @@
                     android:layout_marginTop="8dp"
                     android:orientation="vertical" />
             </LinearLayout>
+
+            <!-- LAPORAN LOG (PALING BAWAH) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="LAPORAN AKTIVITAS"
+                android:textColor="#22C55E"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statusLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/card"
+                android:padding="14dp"
+                android:text="Belum ada aktivitas."
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
