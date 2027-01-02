@@ -3,6 +3,7 @@ package com.example.waautoreply
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -144,11 +145,13 @@ class WaListener : NotificationListenerService() {
     }
 
     private fun balas(pesan: Pesan) {
+        // Jeda manual = aplikasi diam total
         if (Prefs.jedaManual(applicationContext)) {
             catat("Jeda manual aktif — ${pesan.nama} tidak dibalas")
             return
         }
 
+        // Kirim otomatis mati = tidak membalas sama sekali
         if (!Prefs.kirimOtomatis(applicationContext)) {
             catat("Kirim otomatis mati — ${pesan.nama} tidak dibalas")
             return
@@ -160,11 +163,14 @@ class WaListener : NotificationListenerService() {
             return
         }
 
+        // Di luar jam aktif = tidak membalas
         if (Prefs.jadwalAktif(applicationContext) && !Prefs.dalamJamAktif(applicationContext)) {
             catat("Di luar jam aktif — balasan ${pesan.nama} ditahan")
             return
         }
 
+        // Diam selama jeda menit kalau kamu sedang pakai WhatsApp.
+        // Dilewati kalau layar mati/terkunci — autochat tetap jalan.
         if (!layarMati) {
             val batasPakai = Prefs.jedaMenit(applicationContext) * 60_000L
             if (Aktivitas.baruBaru(batasPakai)) {
@@ -266,4 +272,80 @@ class WaListener : NotificationListenerService() {
         fun catatChat(nama: String, teks: String) {
             val jam = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date())
             val isi = teks.replace("\n", " ")
-            val pendek = if (isi.length > 120) isi.take(120) + "…"
+            val pendek = if (isi.length > 120) isi.take(120) + "…" else isi
+            tulis("log_chat.txt", "$jam · $nama: $pendek", 500)
+        }
+
+        // Simpan chat masuk + intent pembuka chat-nya (base64),
+        // supaya bisa dibuka lagi dari aplikasi
+        fun simpanChatMasuk(nama: String, teks: String, intent: PendingIntent?) {
+            val jam = SimpleDateFormat("dd/MM HH:mm", Locale.US).format(Date())
+            val b64 = intent?.let {
+                try {
+                    val data = Parcel.obtain()
+                    it.writeToParcel(data, 0)
+                    val bytes = data.marshall()
+                    data.recycle()
+                    Base64.encodeToString(bytes, Base64.DEFAULT)
+                } catch (_: Exception) { null }
+            } ?: ""
+            val baris = "$jam\u0001$nama\u0001${teks.replace("\n", " ")}\u0001$b64"
+            tulis("chat_masuk.txt", baris, 100)
+        }
+
+        // Baca daftar chat masuk, terbaru dulu
+        fun bacaChatMasuk(): List<ChatMasuk> {
+            val hasil = ArrayList<ChatMasuk>()
+            try {
+                val ctx = ctxApp ?: return hasil
+                val baris = ctx.openFileInput("chat_masuk.txt").bufferedReader().readLines()
+                for (b in baris.reversed()) {
+                    val p = b.split("\u0001")
+                    if (p.size < 3) continue
+                    hasil.add(
+                        ChatMasuk(
+                            waktu = p[0],
+                            nama = p[1],
+                            teks = p[2],
+                            intentB64 = p.getOrNull(3)?.takeIf { it.isNotEmpty() }
+                        )
+                    )
+                }
+            } catch (_: Exception) {}
+            return hasil
+        }
+
+        // Hapus daftar chat masuk (setelah semua dibalas)
+        fun tandasChatMasuk() {
+            try {
+                ctxApp?.deleteFile("chat_masuk.txt")
+            } catch (_: Exception) {}
+        }
+
+        // Buka intent dari base64 (untuk membuka chat pengirim)
+        fun bukaIntent(b64: String): Intent? = try {
+            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            val data = Parcel.obtain()
+            data.unmarshall(bytes, 0, bytes.size)
+            data.setDataPosition(0)
+            PendingIntent.CREATOR.createFromParcel(data)
+        } catch (_: Exception) {
+            null
+        }
+
+        private fun tulis(namaFile: String, baris: String, batas: Int) {
+            try {
+                val ctx = ctxApp ?: return
+                ctx.openFileOutput(namaFile, Context.MODE_APPEND).use {
+                    it.write("$baris\n".toByteArray())
+                }
+                val semua = ctx.openFileInput(namaFile).bufferedReader().readLines()
+                if (semua.size > batas) {
+                    ctx.openFileOutput(namaFile, Context.MODE_PRIVATE).use {
+                        it.write(semua.takeLast(batas).joinToString("\n").toByteArray())
+                    }
+                }
+            } catch (_: Exception) {}
+        }
+    }
+}
