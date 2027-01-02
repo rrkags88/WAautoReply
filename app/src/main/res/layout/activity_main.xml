@@ -91,7 +91,12 @@
                 android:id="@+id/kotakPesan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="text" />
+                android:minLines="6"
+                android:gravity="top|start"
+                android:inputType="textMultiLine|textCapSentences"
+                android:hint="Tulis pesan balasan di sini, bisa panjang dan banyak baris..."
+                android:padding="12dp"
+                android:textSize="16sp" />
 
             <CheckBox
                 android:id="@+id/kotakOtomatis"
