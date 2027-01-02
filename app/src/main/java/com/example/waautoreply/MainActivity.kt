@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var kotakJeda: EditText
     private lateinit var kotakPesan: EditText
     private lateinit var kotakOtomatis: CheckBox
+    private lateinit var kotakJedaManual: CheckBox
     private lateinit var daftarKontak: LinearLayout
     private lateinit var keteranganKontak: TextView
     private lateinit var teksBerjalan: TextView
@@ -47,12 +48,14 @@ class MainActivity : Activity() {
         kotakJeda = findViewById(R.id.kotakJeda)
         kotakPesan = findViewById(R.id.kotakPesan)
         kotakOtomatis = findViewById(R.id.kotakOtomatis)
+        kotakJedaManual = findViewById(R.id.kotakJedaManual)
         daftarKontak = findViewById(R.id.daftarKontak)
         keteranganKontak = findViewById(R.id.keteranganKontak)
 
         kotakJeda.setText(Prefs.jedaMenit(this).toString())
         kotakPesan.setText(Prefs.pesan(this))
         kotakOtomatis.isChecked = Prefs.kirimOtomatis(this)
+        kotakJedaManual.isChecked = Prefs.jedaManual(this)
 
         findViewById<Button>(R.id.tombolIzin).setOnClickListener { bukaIzin() }
         findViewById<Button>(R.id.tombolAkses).setOnClickListener { bukaAkses() }
@@ -66,8 +69,9 @@ class MainActivity : Activity() {
         super.onResume()
         perbaruiStatus()
         perbaruiDaftarKontak()
-        // Mulai ulang dari awal saat aplikasi dibuka lagi
         mulaiBerjalan()
+        // Setiap kali aplikasi dibuka, daftar "sudah dibalas" direset
+        WaListener.resetSudahDibalas()
     }
 
     private fun mulaiBerjalan() {
@@ -142,7 +146,13 @@ class MainActivity : Activity() {
 
     private fun simpan() {
         val jeda = kotakJeda.text.toString().toIntOrNull() ?: 5
-        Prefs.simpan(this, jeda, kotakPesan.text.toString().trim(), kotakOtomatis.isChecked)
+        Prefs.simpan(
+            this,
+            jeda,
+            kotakPesan.text.toString().trim(),
+            kotakOtomatis.isChecked,
+            kotakJedaManual.isChecked
+        )
 
         val nonaktif = HashSet<String>()
         for (i in 0 until daftarKontak.childCount) {
@@ -156,7 +166,9 @@ class MainActivity : Activity() {
         perbaruiDaftarKontak()
 
         perbaruiStatus()
-        statusLog.text = "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif"
+        val jedaManual = if (kotakJedaManual.isChecked) " · jeda manual ON" else ""
+        statusLog.text =
+            "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif$jedaManual"
     }
 
     private fun perbaruiDaftarKontak() {
