@@ -25,6 +25,9 @@ class MainActivity : Activity() {
     private lateinit var kotakPesan: EditText
     private lateinit var kotakOtomatis: CheckBox
     private lateinit var kotakJedaManual: CheckBox
+    private lateinit var kotakJadwal: CheckBox
+    private lateinit var kotakMulai: EditText
+    private lateinit var kotakSelesai: EditText
     private lateinit var daftarKontak: LinearLayout
     private lateinit var keteranganKontak: TextView
     private lateinit var teksBerjalan: TextView
@@ -53,6 +56,9 @@ class MainActivity : Activity() {
         kotakPesan = findViewById(R.id.kotakPesan)
         kotakOtomatis = findViewById(R.id.kotakOtomatis)
         kotakJedaManual = findViewById(R.id.kotakJedaManual)
+        kotakJadwal = findViewById(R.id.kotakJadwal)
+        kotakMulai = findViewById(R.id.kotakMulai)
+        kotakSelesai = findViewById(R.id.kotakSelesai)
         daftarKontak = findViewById(R.id.daftarKontak)
         keteranganKontak = findViewById(R.id.keteranganKontak)
 
@@ -60,6 +66,9 @@ class MainActivity : Activity() {
         kotakPesan.setText(Prefs.pesan(this))
         kotakOtomatis.isChecked = Prefs.kirimOtomatis(this)
         kotakJedaManual.isChecked = Prefs.jedaManual(this)
+        kotakJadwal.isChecked = Prefs.jadwalAktif(this)
+        kotakMulai.setText(Prefs.jamMulai(this).toString())
+        kotakSelesai.setText(Prefs.jamSelesai(this).toString())
 
         findViewById<Button>(R.id.tombolIzin).setOnClickListener { bukaIzin() }
         findViewById<Button>(R.id.tombolAkses).setOnClickListener { bukaAkses() }
@@ -158,6 +167,11 @@ class MainActivity : Activity() {
             kotakJedaManual.isChecked
         )
 
+        // Jadwal jam aktif — jam 0..23
+        val mulai = kotakMulai.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 8
+        val selesai = kotakSelesai.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 22
+        Prefs.simpanJadwal(this, kotakJadwal.isChecked, mulai, selesai)
+
         // Hanya perbarui daftar nonaktif kalau daftar sedang tampil.
         // Kalau tidak, daftar kosong dan pengaturan lama terhapus.
         if (daftarTampil) {
@@ -178,8 +192,8 @@ class MainActivity : Activity() {
         perbaruiDaftarKontak()
 
         perbaruiStatus()
-        val jedaManual = if (kotakJedaManual.isChecked) " · jeda manual ON" else ""
-        if (daftarTampil) statusLog.text += jedaManual
+        val jadwal = if (kotakJadwal.isChecked) " · jam $mulai–$selesai" else ""
+        statusLog.text += jadwal
     }
 
     private fun perbaruiDaftarKontak() {
