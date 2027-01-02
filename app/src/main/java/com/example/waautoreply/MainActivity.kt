@@ -33,12 +33,7 @@ class MainActivity : Activity() {
     private lateinit var teksBerjalan: TextView
     private lateinit var daftarChatMasuk: LinearLayout
 
-    // Daftar kontak hanya tampil setelah Scan, dan disembunyikan lagi
-    // setelah Simpan
     private var daftarTampil = false
-
-    // Menyimpan centang yang sedang diubah supaya tidak hilang
-    // saat daftar dibangun ulang
     private val stateKotak = HashMap<String, Boolean>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,8 +41,6 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         teksBerjalan = findViewById(R.id.teksBerjalan)
-
-        // Teks berjalan: mulai dari awal, lalu ulang terus dari awal lagi
         teksBerjalan.post { mulaiBerjalan() }
 
         statusIzin = findViewById(R.id.statusIzin)
@@ -88,16 +81,12 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         perbaruiStatus()
-        // Jangan bangun ulang daftar saat tampil — nanti centang
-        // yang belum disimpan hilang
         if (!daftarTampil) perbaruiDaftarKontak()
         perbaruiDaftarChatMasuk()
         mulaiBerjalan()
     }
 
     private fun mulaiBerjalan() {
-        teksBerjalan.isSelected = false
-            private fun mulaiBerjalan() {
         teksBerjalan.isSelected = false
         teksBerjalan.post { teksBerjalan.isSelected = true }
     }
@@ -116,8 +105,7 @@ class MainActivity : Activity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 2) {
-            if (grantResults.isNotEmpty() &&
-                grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 scanKontak()
             } else {
                 statusLog.text = "Izin baca kontak ditolak"
@@ -127,8 +115,7 @@ class MainActivity : Activity() {
 
     private fun scanKontak() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
-            checkSelfPermission(Manifest.permission.READ_CONTACTS)
-            != PackageManager.PERMISSION_GRANTED
+            checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED
         ) {
             requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 2)
             return
@@ -169,23 +156,13 @@ class MainActivity : Activity() {
 
     private fun simpan() {
         val jeda = kotakJeda.text.toString().toIntOrNull() ?: 5
-        Prefs.simpan(
-            this,
-            jeda,
-            kotakPesan.text.toString().trim(),
-            kotakOtomatis.isChecked,
-            kotakJedaManual.isChecked
-        )
+        Prefs.simpan(this, jeda, kotakPesan.text.toString().trim(), kotakOtomatis.isChecked, kotakJedaManual.isChecked)
 
-        // Jadwal jam aktif — jam 0..23
         val mulai = kotakMulai.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 8
         val selesai = kotakSelesai.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 22
         Prefs.simpanJadwal(this, kotakJadwal.isChecked, mulai, selesai)
 
         var ringkas = "Tersimpan · jeda $jeda menit"
-
-        // Hanya perbarui daftar nonaktif kalau daftar sedang tampil.
-        // Kalau tidak, daftar kosong dan pengaturan lama terhapus.
         if (daftarTampil) {
             val nonaktif = HashSet<String>()
             for (i in 0 until daftarKontak.childCount) {
@@ -195,14 +172,11 @@ class MainActivity : Activity() {
             Prefs.simpanKontakNonaktif(this, nonaktif)
             ringkas += " · ${nonaktif.size} kontak nonaktif"
         }
-
         if (kotakJadwal.isChecked) ringkas += " · jam $mulai–$selesai"
 
-        // Sembunyikan daftar setelah disimpan
         daftarTampil = false
         stateKotak.clear()
         perbaruiDaftarKontak()
-
         perbaruiStatus()
         statusLog.text = ringkas
     }
@@ -216,8 +190,6 @@ class MainActivity : Activity() {
         }
 
         daftarKontak.visibility = View.VISIBLE
-
-        // Simpan dulu centang yang sedang diubah
         for (i in 0 until daftarKontak.childCount) {
             val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
             stateKotak[kotak.text.toString()] = kotak.isChecked
@@ -225,12 +197,9 @@ class MainActivity : Activity() {
 
         daftarKontak.removeAllViews()
         val namaList = Prefs.daftarKontak(this)
-        WaListener.catat("Daftar kontak: ${namaList.size} nama · tampil=$daftarTampil")
         if (namaList.isEmpty()) {
             keteranganKontak.visibility = View.VISIBLE
-            keteranganKontak.text =
-                "Belum ada kontak. Tekan Scan Kontak HP, atau tunggu " +
-                    "notifikasi WhatsApp masuk."
+            keteranganKontak.text = "Belum ada kontak. Tekan Scan Kontak HP, atau tunggu notifikasi WhatsApp masuk."
             return
         }
         keteranganKontak.visibility = View.GONE
@@ -239,18 +208,14 @@ class MainActivity : Activity() {
         for (nama in namaList) {
             val kotak = CheckBox(this)
             kotak.text = nama
-            // Pakai centang terakhir yang diubah; kalau belum,
-            // pakai pengaturan tersimpan
             kotak.isChecked = stateKotak[nama] ?: !nonaktif.contains(nama)
             daftarKontak.addView(kotak)
         }
     }
 
-    // Daftar chat masuk — tap satu baris untuk buka chat pengirim
     private fun perbaruiDaftarChatMasuk() {
         daftarChatMasuk.removeAllViews()
-        val chatList = WaListener.bacaChatMasuk()
-        for (chat in chatList) {
+        for (chat in WaListener.bacaChatMasuk()) {
             val baris = TextView(this)
             baris.text = "${chat.waktu} · ${chat.nama}\n${chat.teks}"
             baris.textSize = 13f
@@ -268,20 +233,14 @@ class MainActivity : Activity() {
     }
 
     private fun perbaruiStatus() {
-        statusIzin.text =
-            if (izinListenerAktif()) "Izin notifikasi: aktif ✓" else "Izin notifikasi: belum aktif"
-
-        statusAkses.text =
-            if (KirimService.AKTIF) "Layanan akses: aktif ✓" else "Layanan akses: belum aktif"
-
+        statusIzin.text = if (izinListenerAktif()) "Izin notifikasi: aktif ✓" else "Izin notifikasi: belum aktif"
+        statusAkses.text = if (KirimService.AKTIF) "Layanan akses: aktif ✓" else "Layanan akses: belum aktif"
         val log = WaListener.LOGS
         statusLog.text = if (log.isEmpty()) "Belum ada aktivitas." else log.joinToString("\n")
     }
 
     private fun izinListenerAktif(): Boolean {
-        val daftar = Settings.Secure.getString(
-            contentResolver, "enabled_notification_listeners"
-        ) ?: return false
+        val daftar = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
         val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
         return daftar.contains(nama) || daftar.contains(packageName)
     }
