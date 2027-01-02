@@ -1,99 +1,97 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:fillViewport="true">
 
     <LinearLayout
-        android:id="@+id/halamanIzin"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:gravity="center"
-        android:padding="24dp">
+        android:padding="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="WAautoReply"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            android:textColor="#1B5E20" />
-
-        <TextView
-            android:id="@+id/statusIzin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="32dp"
-            android:text="Izin notifikasi: belum aktif"
-            android:textSize="16sp" />
-
-        <Button
-            android:id="@+id/tombolIzin"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Buka setelan izin notifikasi" />
-
-        <TextView
-            android:id="@+id/statusAkses"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Layanan akses: belum aktif"
-            android:textSize="16sp" />
-
-        <Button
-            android:id="@+id/tombolAkses"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Buka setelan layanan akses" />
-    </LinearLayout>
-
-    <ScrollView
-        android:id="@+id/halamanUtama"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:visibility="gone">
-
+        <!-- HALAMAN IZIN -->
         <LinearLayout
+            android:id="@+id/halamanIzin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="WAautoReply"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/statusIzin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Izin notifikasi: belum aktif" />
+
+            <Button
+                android:id="@+id/tombolIzin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Aktifkan Izin Notifikasi" />
+
+            <TextView
+                android:id="@+id/statusAkses"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Layanan akses: belum aktif" />
+
+            <Button
+                android:id="@+id/tombolAkses"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Aktifkan Layanan Akses" />
+        </LinearLayout>
+
+        <!-- HALAMAN UTAMA -->
+        <LinearLayout
+            android:id="@+id/halamanUtama"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:visibility="gone">
 
             <TextView
+                android:id="@+id/statusLog"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Pengaturan Auto-Reply"
-                android:textSize="20sp"
-                android:textStyle="bold"
-                android:textColor="#1B5E20" />
+                android:text="Belum ada aktivitas."
+                android:textSize="13sp" />
 
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Jeda (menit)"
-                android:textSize="13sp" />
+                android:text="Jeda balasan (menit)"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/kotakJeda"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="number" />
+                android:inputType="number"
+                android:text="5" />
 
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="Isi balasan"
-                android:textSize="13sp" />
+                android:layout_marginTop="8dp"
+                android:text="Pesan balasan"
+                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/kotakPesan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textMultiLine"
-                android:minLines="2" />
+                android:inputType="text" />
 
             <CheckBox
                 android:id="@+id/kotakOtomatis"
@@ -111,7 +109,7 @@
                 android:id="@+id/kotakJadwal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Hanya balas di jam tertentu" />
+                android:text="Aktif hanya pada jam tertentu" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -120,32 +118,39 @@
 
                 <EditText
                     android:id="@+id/kotakMulai"
-                    android:layout_width="60dp"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Jam mulai (0-23)"
                     android:inputType="number" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:text="s/d jam"
-                    android:textSize="13sp" />
 
                 <EditText
                     android:id="@+id/kotakSelesai"
-                    android:layout_width="60dp"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:hint="Jam selesai (0-23)"
                     android:inputType="number" />
             </LinearLayout>
 
-            <TextView
+            <Button
+                android:id="@+id/tombolSimpan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Kontak auto-reply"
-                android:textStyle="bold"
-                android:textSize="13sp" />
+                android:text="Simpan" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="Kontak"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/tombolScanKontak"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Scan Kontak HP" />
 
             <TextView
                 android:id="@+id/keteranganKontak"
@@ -159,53 +164,24 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
 
-            <Button
-                android:id="@+id/tombolSimpan"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Simpan" />
-
-            <Button
-                android:id="@+id/tombolScanKontak"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Scan Kontak HP" />
-
             <TextView
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Chat masuk belum dibalas"
-                android:textStyle="bold"
-                android:textSize="13sp" />
+                android:layout_marginTop="16dp"
+                android:text="Chat yang sudah dibalas auto-reply"
+                android:textStyle="bold" />
 
             <Button
-                android:id="@+id/tombolTandasChat"
+                android:id="@+id/tombolDibalas"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Tandai semua sudah dibalas" />
+                android:text="Lihat chat yang sudah dibalas" />
 
             <LinearLayout
                 android:id="@+id/daftarChatMasuk"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-
-            <TextView
-                android:id="@+id/statusLog"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textSize="13sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="Donasi: DANA 082331602169 · Gunakan secara bijak."
-                android:textColor="#1B5E20"
-                android:textSize="12sp" />
         </LinearLayout>
-    </ScrollView>
-</FrameLayout>
+    </LinearLayout>
+</ScrollView>
