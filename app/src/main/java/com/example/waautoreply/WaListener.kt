@@ -23,6 +23,7 @@ class WaListener : NotificationListenerService() {
 
     private val utama = Handler(Looper.getMainLooper())
     private val antrian = ArrayList<PesanAntre>()
+    private val menungguBuka = ArrayList<PesanAntre>()
 
     @Volatile
     private var layarMati = false
@@ -31,6 +32,8 @@ class WaListener : NotificationListenerService() {
     private var sedangKirim = false
 
     private var tahanSejak = 0L
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var batasBukaRunnable: Runnable? = null
 
     private val penerimaLayar = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -39,6 +42,13 @@ class WaListener : NotificationListenerService() {
                 Intent.ACTION_SCREEN_ON -> {
                     layarMati = false
                     utama.postDelayed({ cobaBalasSemua() }, 1000)
+                }
+                Intent.ACTION_USER_PRESENT -> {
+                    // Kamu sudah membuka pola/kunci — lanjut balas
+                    if (menungguBuka.isNotEmpty()) {
+                        catat("Kamu membuka kunci — melanjutkan balasan")
+                        kirimSetelahTerbuka()
+                    }
                 }
             }
         }
@@ -56,6 +66,7 @@ class WaListener : NotificationListenerService() {
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
         }
         registerReceiver(penerimaLayar, filter)
         pemicu = { cobaBalasSemua() }
@@ -64,6 +75,7 @@ class WaListener : NotificationListenerService() {
     override fun onDestroy() {
         try { unregisterReceiver(penerimaLayar) } catch (_: Exception) {}
         utama.removeCallbacks(pengecek)
+        batasBukaRunnable?.let { utama.removeCallbacks(it) }
         pemicu = null
         super.onDestroy()
     }
@@ -157,30 +169,66 @@ class WaListener : NotificationListenerService() {
                     PowerManager.ON_AFTER_RELEASE,
                 "WAautoReply:wake"
             )
-            wl.acquire(10000)
-            catat("Layar dibangunkan")
+            wl.acquire(60000)
+            wakeLock = wl
+            catat("Layar dibangunkan — tunggu kamu membuka kunci")
         } catch (_: Exception) {
             catat("Gagal bangunkan layar")
         }
     }
 
+    private fun kirimSetelahTerbuka() {
+        val daftar = ArrayList(menungguBuka)
+        menungguBuka.clear()
+        lepasWakeLock()
+        hapusBatasBuka()
+        for (p in daftar) {
+            try {
+                KirimService.olehAplikasi = true
+                KirimService.menungguKirim = true
+                p.buka?.send(this, 0, null)
+                simpanChatDibalas(p.nama, p.teks, p.buka)
+                catat("Membuka chat ${p.nama} untuk membalas")
+            } catch (_: Exception) {
+                catat("Gagal membalas ${p.nama}")
+            }
+        }
+        sedangKirim = false
+    }
+
+    private fun lepasWakeLock() {
+        try { wakeLock?.release() } catch (_: Exception) {}
+        wakeLock = null
+    }
+
+    private fun hapusBatasBuka() {
+        batasBukaRunnable?.let { utama.removeCallbacks(it) }
+        batasBukaRunnable = null
+    }
+
     private fun balas(p: PesanAntre) {
         val pi = p.buka ?: return
         try {
-            KirimService.olehAplikasi = true
-            KirimService.menungguKirim = true
             if (layarMati) {
+                // Layar menyala, lalu TUNGGU kamu membuka pola
                 bangunLayar()
-                utama.postDelayed({
-                    try {
-                        pi.send(this, 0, null)
-                        simpanChatDibalas(p.nama, p.teks, pi)
-                        catat("Membuka chat ${p.nama} untuk membalas")
-                    } catch (_: Exception) {
-                        catat("Gagal membuka chat ${p.nama}")
+                menungguBuka.add(p)
+                if (batasBukaRunnable == null) {
+                    val batas = Runnable {
+                        if (menungguBuka.isNotEmpty()) {
+                            catat("Tidak dibuka 60 detik — balasan dibatalkan")
+                            menungguBuka.clear()
+                            lepasWakeLock()
+                            sedangKirim = false
+                        }
+                        hapusBatasBuka()
                     }
-                }, 1500)
+                    batasBukaRunnable = batas
+                    utama.postDelayed(batas, 60000)
+                }
             } else {
+                KirimService.olehAplikasi = true
+                KirimService.menungguKirim = true
                 pi.send(this, 0, null)
                 catat("Membuka chat ${p.nama} untuk membalas")
                 simpanChatDibalas(p.nama, p.teks, pi)
