@@ -172,6 +172,8 @@ class MainActivity : Activity() {
         val selesai = kotakSelesai.text.toString().toIntOrNull()?.coerceIn(0, 23) ?: 22
         Prefs.simpanJadwal(this, kotakJadwal.isChecked, mulai, selesai)
 
+        var ringkas = "Tersimpan · jeda $jeda menit"
+
         // Hanya perbarui daftar nonaktif kalau daftar sedang tampil.
         // Kalau tidak, daftar kosong dan pengaturan lama terhapus.
         if (daftarTampil) {
@@ -181,10 +183,10 @@ class MainActivity : Activity() {
                 if (!kotak.isChecked) nonaktif.add(kotak.text.toString())
             }
             Prefs.simpanKontakNonaktif(this, nonaktif)
-            statusLog.text = "Tersimpan · jeda $jeda menit · ${nonaktif.size} kontak nonaktif"
-        } else {
-            statusLog.text = "Tersimpan · jeda $jeda menit"
+            ringkas += " · ${nonaktif.size} kontak nonaktif"
         }
+
+        if (kotakJadwal.isChecked) ringkas += " · jam $mulai–$selesai"
 
         // Sembunyikan daftar setelah disimpan
         daftarTampil = false
@@ -192,8 +194,7 @@ class MainActivity : Activity() {
         perbaruiDaftarKontak()
 
         perbaruiStatus()
-        val jadwal = if (kotakJadwal.isChecked) " · jam $mulai–$selesai" else ""
-        statusLog.text += jadwal
+        statusLog.text = ringkas
     }
 
     private fun perbaruiDaftarKontak() {
