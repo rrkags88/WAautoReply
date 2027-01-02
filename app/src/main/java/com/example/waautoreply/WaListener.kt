@@ -56,11 +56,13 @@ class WaListener : NotificationListenerService() {
             addAction(Intent.ACTION_SCREEN_ON)
         }
         registerReceiver(penerimaLayar, filter)
+        pemicu = { cobaBalasSemua() }
     }
 
     override fun onDestroy() {
         try { unregisterReceiver(penerimaLayar) } catch (_: Exception) {}
         utama.removeCallbacks(pengecek)
+        pemicu = null
         super.onDestroy()
     }
 
@@ -108,6 +110,10 @@ class WaListener : NotificationListenerService() {
 
     private fun cobaBalasSemua() {
         if (sedangKirim) return
+        if (KirimService.WA_TERBUKA && !KirimService.olehAplikasi) {
+            catat("WhatsApp sedang terbuka — balasan ditahan")
+            return
+        }
         val batas = Prefs.jedaMenit(applicationContext) * 60000L
         val siap = antrian.filter { System.currentTimeMillis() - it.masuk >= batas }
         if (siap.isEmpty()) return
@@ -145,6 +151,7 @@ class WaListener : NotificationListenerService() {
     private fun balas(p: PesanAntre) {
         val pi = p.buka ?: return
         try {
+            KirimService.olehAplikasi = true
             KirimService.menungguKirim = true
             if (layarMati) {
                 bangunLayar()
@@ -173,6 +180,7 @@ class WaListener : NotificationListenerService() {
         const val PAKET_WA = "com.whatsapp"
         const val PAKET_WABIZ = "com.whatsapp.w4b"
         val LOGS = ArrayList<String>()
+        var pemicu: (() -> Unit)? = null
         private val MASUK = ArrayList<ChatMasuk>()
         private val DIBALAS = ArrayList<ChatMasuk>()
         private val LIVE = HashMap<String, PendingIntent>()
