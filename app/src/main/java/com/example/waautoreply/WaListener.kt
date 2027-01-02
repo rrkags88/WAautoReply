@@ -2,6 +2,7 @@ package com.example.waautoreply
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -13,12 +14,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
-data class ChatMasuk(
-    val waktu: String,
-    val nama: String,
-    val teks: String,
-    val intentB64: String?
-)
+data class ChatMasuk(val waktu: String, val nama: String, val teks: String, val intentB64: String?)
 
 class WaListener : NotificationListenerService() {
 
@@ -27,7 +23,7 @@ class WaListener : NotificationListenerService() {
 
     private val pengecek = object : Runnable {
         override fun run() {
-            periksaJatuhTempo()
+            periksa()
             utama.postDelayed(this, 15000)
         }
     }
@@ -42,32 +38,21 @@ class WaListener : NotificationListenerService() {
         if (sbn == null) return
         if (sbn.packageName != PAKET_WA && sbn.packageName != PAKET_WABIZ) return
         val notif = sbn.notification ?: return
-        val extras = notif.extras ?: return
-        val nama = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: ""
-        val teks = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
-        if (nama.isBlank() || teks.isBlank()) return
+        val ex = notif.extras ?: return
+        val nama = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString()?.trim() ?: ""
+        val teks = ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.trim() ?: ""
+        if (nama.isEmpty() || teks.isEmpty()) return
 
         simpanChatMasuk(nama, teks, notif.contentIntent)
 
-        if (notif.flags and Notification.FLAG_GROUP_SUMMARY != 0) {
-            catat("Rangkuman grup $nama — dilewati")
-            return
-        }
-        if (nama.contains("Grup") || nama.contains("group")) {
-            catat("Grup $nama — dilewati")
-            return
-        }
+        if (notif.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
+        if (nama.contains("Grup")) return
 
-        Prefs.kenalKontak(applicationContext, nama)
-        if (Prefs.kontakNonaktif(applicationContext).contains(nama)) {
-            catat("$nama nonaktif — dilewati")
-            return
-        }
-        if (Prefs.jadwalAktif(applicationContext) && !dalamJamAktif()) {
-            catat("Di luar jam aktif — $nama dilewati")
-            return
-        }
-        if (antrian.any { it.sbnKey == sbn.key }) return
+        val ctx = applicationContext
+        Prefs.kenalKontak(ctx, nama)
+        if (Prefs.kontakNonaktif(ctx).contains(nama)) return
+        if (Prefs.jadwalAktif(ctx) && !dalamJam(ctx)) return
+        if (antrian.any { it.k == sbn.key }) return
 
         antrian.add(PesanAntre(sbn.key, nama, teks, notif.contentIntent, System.currentTimeMillis()))
         catat("Pesan dari $nama masuk antrean")
@@ -75,18 +60,66 @@ class WaListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         if (sbn == null) return
-        antrian.removeAll { it.sbnKey == sbn.key }
+        antrian.removeAll { it.k == sbn.key }
     }
 
-    private fun dalamJamAktif(): Boolean {
+    private fun dalamJam(ctx: Context): Boolean {
         val jam = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val mulai = Prefs.jamMulai(applicationContext)
-        val selesai = Prefs.jamSelesai(applicationContext)
-        return if (mulai <= selesai) jam in mulai until selesai else jam >= mulai || jam < selesai
+        val a = Prefs.jamMulai(ctx)
+        val b = Prefs.jamSelesai(ctx)
+        return if (a <= b) jam in a until b else jam >= a || jam < b
     }
 
-    private fun periksaJatuhTempo() {
-        val sekarang = System.currentTimeMillis()
-        val batas = Prefs.jedaMenit(applicationContext) * 60_000L
-        val siap = antrian.filter { sekarang - it.masukPada >= batas }
-        if (siap.isEmpty())
+    private fun periksa() {
+        val batas = Prefs.jedaMenit(applicationContext) * 60000L
+        val siap = antrian.filter { System.currentTimeMillis() - it.masuk >= batas }
+        antrian.removeAll(siap)
+        for (p in siap) balas(p)
+    }
+
+    private fun balas(p: PesanAntre) {
+        val pi = p.buka ?: return
+        try {
+            pi.send(this, 0, null)
+            simpanChatDibalas(p.nama, p.teks, pi)
+            catat("Balasan dikirim ke ${p.nama}")
+        } catch (_: Exception) {
+            catat("Gagal membalas ${p.nama}")
+        }
+    }
+
+    data class PesanAntre(val k: String, val nama: String, val teks: String, val buka: PendingIntent?, val masuk: Long)
+
+    companion object {
+        const val PAKET_WA = "com.whatsapp"
+        const val PAKET_WABIZ = "com.whatsapp.w4b"
+        val LOGS = ArrayList<String>()
+        private val MASUK = ArrayList<ChatMasuk>()
+        private val DIBALAS = ArrayList<ChatMasuk>()
+        private val LIVE = HashMap<String, PendingIntent>()
+        private val noUrut = AtomicInteger(0)
+        private val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+
+        fun catat(s: String) {
+            synchronized(LOGS) {
+                LOGS.add(0, "${fmt.format(Date())} $s")
+                while (LOGS.size > 50) LOGS.removeAt(LOGS.size - 1)
+            }
+        }
+
+        private fun simpanKe(list: ArrayList<ChatMasuk>, nama: String, teks: String, pi: PendingIntent?) {
+            val kunci = noUrut.incrementAndGet().toString()
+            if (pi != null) LIVE[kunci] = pi
+            synchronized(list) {
+                list.add(0, ChatMasuk(fmt.format(Date()), nama, teks, kunci))
+                while (list.size > 30) list.removeAt(list.size - 1)
+            }
+        }
+
+        fun simpanChatMasuk(nama: String, teks: String, pi: PendingIntent?) = simpanKe(MASUK, nama, teks, pi)
+        fun simpanChatDibalas(nama: String, teks: String, pi: PendingIntent?) = simpanKe(DIBALAS, nama, teks, pi)
+        fun bacaChatMasuk(): List<ChatMasuk> = synchronized(MASUK) { MASUK.toList() }
+        fun bacaChatDibalas(): List<ChatMasuk> = synchronized(DIBALAS) { DIBALAS.toList() }
+        fun bukaIntent(kunci: String): PendingIntent? = LIVE[kunci]
+    }
+}
