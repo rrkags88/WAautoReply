@@ -46,16 +46,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Buka setelan layanan akses" />
-
-        <Button
-            android:id="@+id/tombolMasuk"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="PENCET SINI MAS"
-            android:textStyle="bold"
-            android:textSize="18sp"
-            android:visibility="gone" />
     </LinearLayout>
 
     <ScrollView
@@ -157,12 +147,6 @@
                 android:textStyle="bold"
                 android:textSize="13sp" />
 
-            <Button
-                android:id="@+id/tombolScanKontak"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Scan Kontak HP" />
-
             <TextView
                 android:id="@+id/keteranganKontak"
                 android:layout_width="match_parent"
@@ -174,6 +158,19 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
+
+            <Button
+                android:id="@+id/tombolSimpan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="Simpan" />
+
+            <Button
+                android:id="@+id/tombolScanKontak"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Scan Kontak HP" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -194,21 +191,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
-
-            <Button
-                android:id="@+id/tombolSimpan"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Simpan" />
-
-            <Button
-                android:id="@+id/tombolExit"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="EXIT (tutup aplikasi, auto-reply tetap jalan)"
-                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/statusLog"
