@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var daftarKontak: LinearLayout
     private lateinit var keteranganKontak: TextView
     private lateinit var teksBerjalan: TextView
+    private lateinit var daftarChatMasuk: LinearLayout
 
     // Daftar kontak hanya tampil setelah Scan, dan disembunyikan lagi
     // setelah Simpan
@@ -61,6 +62,7 @@ class MainActivity : Activity() {
         kotakSelesai = findViewById(R.id.kotakSelesai)
         daftarKontak = findViewById(R.id.daftarKontak)
         keteranganKontak = findViewById(R.id.keteranganKontak)
+        daftarChatMasuk = findViewById(R.id.daftarChatMasuk)
 
         kotakJeda.setText(Prefs.jedaMenit(this).toString())
         kotakPesan.setText(Prefs.pesan(this))
@@ -74,6 +76,11 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.tombolAkses).setOnClickListener { bukaAkses() }
         findViewById<Button>(R.id.tombolSimpan).setOnClickListener { simpan() }
         findViewById<Button>(R.id.tombolScanKontak).setOnClickListener { scanKontak() }
+        findViewById<Button>(R.id.tombolTandasChat).setOnClickListener {
+            WaListener.tandasChatMasuk()
+            perbaruiDaftarChatMasuk()
+            statusLog.text = "Daftar chat masuk dikosongkan"
+        }
 
         mintaIzinNotifikasi()
     }
@@ -84,6 +91,7 @@ class MainActivity : Activity() {
         // Jangan bangun ulang daftar saat tampil — nanti centang
         // yang belum disimpan hilang
         if (!daftarTampil) perbaruiDaftarKontak()
+        perbaruiDaftarChatMasuk()
         mulaiBerjalan()
     }
 
@@ -233,6 +241,27 @@ class MainActivity : Activity() {
             // pakai pengaturan tersimpan
             kotak.isChecked = stateKotak[nama] ?: !nonaktif.contains(nama)
             daftarKontak.addView(kotak)
+        }
+    }
+
+    // Daftar chat masuk — tap satu baris untuk buka chat pengirim
+    private fun perbaruiDaftarChatMasuk() {
+        daftarChatMasuk.removeAllViews()
+        val chatList = WaListener.bacaChatMasuk()
+        for (chat in chatList) {
+            val baris = TextView(this)
+            baris.text = "${chat.waktu} · ${chat.nama}\n${chat.teks}"
+            baris.textSize = 13f
+            baris.setPadding(0, 12, 0, 12)
+            baris.setOnClickListener {
+                val intent = chat.intentB64?.let { WaListener.bukaIntent(it) }
+                if (intent != null) {
+                    startActivity(intent)
+                } else {
+                    statusLog.text = "Chat ${chat.nama} sudah tidak bisa dibuka (notifikasi lama)"
+                }
+            }
+            daftarChatMasuk.addView(baris)
         }
     }
 
