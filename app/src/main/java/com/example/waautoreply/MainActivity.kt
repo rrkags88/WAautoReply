@@ -235,3 +235,8 @@ class MainActivity : Activity() {
     private fun izinListenerAktif(): Boolean {
         val daftar = Settings.Secure.getString(
             contentResolver, "enabled_notification_listeners"
+        ) ?: return false
+        val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
+        return daftar.contains(nama) || daftar.contains(packageName)
+    }
+}
