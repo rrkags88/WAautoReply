@@ -9,14 +9,33 @@ android {
 
     defaultConfig {
         applicationId "com.example.waautoreply"
-        minSdk 24
+        minSdk 21
         targetSdk 34
         versionCode 1
         versionName "1.0"
     }
 
+    // Keystore tetap — semua build pakai tanda tangan yang sama,
+    // jadi bisa menimpa aplikasi lama tanpa uninstall
+    signingConfigs {
+        tetap {
+            storeFile rootProject.file("waautoreply.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD") ?: ""
+            keyAlias System.getenv("KEY_ALIAS") ?: "waautoreply"
+            keyPassword System.getenv("KEY_PASSWORD") ?: ""
+        }
+    }
+
     buildTypes {
+        debug {
+            // Pakai keystore tetap kalau ada; kalau tidak (build lokal),
+            // pakai tanda tangan debug bawaan seperti biasa
+            if (rootProject.file("waautoreply.jks").exists()) {
+                signingConfig signingConfigs.tetap
+            }
+        }
         release {
+            signingConfig signingConfigs.tetap
             minifyEnabled false
         }
     }
@@ -29,4 +48,7 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+}
+
+dependencies {
 }
