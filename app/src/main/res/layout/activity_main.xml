@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,12 +13,12 @@
             android:id="@+id/teksBerjalan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:singleLine="true"
             android:ellipsize="marquee"
             android:marqueeRepeatLimit="marquee_forever"
-            android:singleLine="true"
             android:focusable="true"
             android:focusableInTouchMode="true"
-            android:text="Donasi: DANA 082331602169 · Syarat penggunaan: aplikasi ini membantu membalas pesan WhatsApp secara otomatis — Anda bertanggung jawab penuh atas isi balasan."
+            android:text="Donasi: DANA 082331602169 · Gunakan secara bijak."
             android:textColor="#1B5E20"
             android:textSize="13sp" />
 
@@ -28,7 +27,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Izin notifikasi: belum aktif"
             android:textSize="15sp" />
 
         <Button
@@ -42,7 +40,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="Layanan akses: belum aktif"
             android:textSize="15sp" />
 
         <Button
@@ -62,8 +59,7 @@
             android:id="@+id/kotakJeda"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="number"
-            android:text="5" />
+            android:inputType="number" />
 
         <TextView
             android:layout_width="match_parent"
@@ -83,42 +79,30 @@
             android:id="@+id/kotakOtomatis"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Kirim otomatis (butuh layanan akses)" />
+            android:text="Kirim otomatis" />
 
         <CheckBox
             android:id="@+id/kotakJedaManual"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="Jeda manual (aplikasi diam total sampai dilepas)" />
+            android:text="Jeda manual" />
 
         <CheckBox
             android:id="@+id/kotakJadwal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:text="Hanya balas di jam tertentu" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
             android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Mulai jam"
-                android:textSize="13sp" />
 
             <EditText
                 android:id="@+id/kotakMulai"
                 android:layout_width="60dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:inputType="number"
-                android:text="8" />
+                android:inputType="number" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -132,10 +116,66 @@
                 android:layout_width="60dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:inputType="number"
-                android:text="22" />
+                android:inputType="number" />
         </LinearLayout>
 
         <Button
             android:id="@+id/tombolSimpan"
-            android:layout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Simpan" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Kontak auto-reply"
+            android:textStyle="bold"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/tombolScanKontak"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Scan Kontak HP" />
+
+        <TextView
+            android:id="@+id/keteranganKontak"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:id="@+id/daftarKontak"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Chat masuk belum dibalas"
+            android:textStyle="bold"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/tombolTandasChat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Tandai semua sudah dibalas" />
+
+        <LinearLayout
+            android:id="@+id/daftarChatMasuk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/statusLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textSize="13sp" />
+    </LinearLayout>
+</ScrollView>
