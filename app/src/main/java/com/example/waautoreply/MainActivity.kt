@@ -20,7 +20,6 @@ class MainActivity : Activity() {
 
     private lateinit var halamanIzin: LinearLayout
     private lateinit var halamanUtama: View
-    private lateinit var tombolMasuk: Button
     private lateinit var statusIzin: TextView
     private lateinit var statusAkses: TextView
     private lateinit var statusLog: TextView
@@ -44,7 +43,6 @@ class MainActivity : Activity() {
 
         halamanIzin = findViewById(R.id.halamanIzin)
         halamanUtama = findViewById(R.id.halamanUtama)
-        tombolMasuk = findViewById(R.id.tombolMasuk)
 
         statusIzin = findViewById(R.id.statusIzin)
         statusAkses = findViewById(R.id.statusAkses)
@@ -74,7 +72,6 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.tombolAkses).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
-        tombolMasuk.setOnClickListener { tampilUtama() }
         findViewById<Button>(R.id.tombolSimpan).setOnClickListener { simpan() }
         findViewById<Button>(R.id.tombolScanKontak).setOnClickListener { scanKontak() }
         findViewById<Button>(R.id.tombolTandasChat).setOnClickListener {
@@ -82,7 +79,6 @@ class MainActivity : Activity() {
             perbaruiDaftarChatMasuk()
             statusLog.text = "Daftar chat masuk dikosongkan"
         }
-        findViewById<Button>(R.id.tombolExit).setOnClickListener { keluar() }
 
         mintaIzinNotifikasi()
     }
@@ -96,19 +92,14 @@ class MainActivity : Activity() {
     }
 
     private fun perbaruiHalaman() {
-        val siap = izinListenerAktif() && KirimService.AKTIF
-        tombolMasuk.visibility = if (siap) View.VISIBLE else View.GONE
-    }
-
-    private fun tampilUtama() {
-        halamanIzin.visibility = View.GONE
-        halamanUtama.visibility = View.VISIBLE
-        perbaruiDaftarKontak()
-    }
-
-    private fun keluar() {
-        simpan()
-        finishAffinity()
+        if (izinListenerAktif() && KirimService.AKTIF) {
+            halamanIzin.visibility = View.GONE
+            halamanUtama.visibility = View.VISIBLE
+            perbaruiDaftarKontak()
+        } else {
+            halamanIzin.visibility = View.VISIBLE
+            halamanUtama.visibility = View.GONE
+        }
     }
 
     private fun mintaIzinNotifikasi() {
@@ -206,54 +197,3 @@ class MainActivity : Activity() {
             val kotak = daftarKontak.getChildAt(i) as? CheckBox ?: continue
             stateKotak[kotak.text.toString()] = kotak.isChecked
         }
-
-        daftarKontak.removeAllViews()
-        val namaList = Prefs.daftarKontak(this)
-        if (namaList.isEmpty()) {
-            keteranganKontak.visibility = View.VISIBLE
-            keteranganKontak.text = "Belum ada kontak. Tekan Scan Kontak HP, atau tunggu notifikasi WhatsApp masuk."
-            return
-        }
-        keteranganKontak.visibility = View.GONE
-
-        val nonaktif = Prefs.kontakNonaktif(this)
-        for (nama in namaList) {
-            val kotak = CheckBox(this)
-            kotak.text = nama
-            kotak.isChecked = stateKotak[nama] ?: !nonaktif.contains(nama)
-            daftarKontak.addView(kotak)
-        }
-    }
-
-    private fun perbaruiDaftarChatMasuk() {
-        daftarChatMasuk.removeAllViews()
-        for (chat in WaListener.bacaChatMasuk()) {
-            val baris = TextView(this)
-            baris.text = "${chat.waktu} · ${chat.nama}\n${chat.teks}"
-            baris.textSize = 13f
-            baris.setPadding(0, 12, 0, 12)
-            baris.setOnClickListener {
-                val pi = chat.intentB64?.let { WaListener.bukaIntent(it) }
-                if (pi != null) {
-                    pi.send(this, 0, null)
-                } else {
-                    statusLog.text = "Chat ${chat.nama} sudah tidak bisa dibuka (notifikasi lama)"
-                }
-            }
-            daftarChatMasuk.addView(baris)
-        }
-    }
-
-    private fun perbaruiStatus() {
-        statusIzin.text = if (izinListenerAktif()) "Izin notifikasi: aktif ✓" else "Izin notifikasi: belum aktif"
-        statusAkses.text = if (KirimService.AKTIF) "Layanan akses: aktif ✓" else "Layanan akses: belum aktif"
-        val log = WaListener.LOGS
-        statusLog.text = if (log.isEmpty()) "Belum ada aktivitas." else log.joinToString("\n")
-    }
-
-    private fun izinListenerAktif(): Boolean {
-        val daftar = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
-        val nama = "$packageName/${ComponentName(this, WaListener::class.java).className}"
-        return daftar.contains(nama) || daftar.contains(packageName)
-    }
-}
